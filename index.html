@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Дневник — ТюмКЭУП</title>
 
 <!-- Иконка сайта: корешок книги с пятёркой -->
@@ -64,7 +64,10 @@
     display: flex;
     flex-direction: column;
     transition: background .4s, color .4s;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  button, .row, .chip, .dir-name, .dir-subject { touch-action: manipulation; }
 
   body::before, body::after {
     content: '';
@@ -93,6 +96,7 @@
     font-size: 30px;
     letter-spacing: .5px;
     text-shadow: 0 2px 12px rgba(0,0,0,.25);
+    overflow-wrap: break-word;
   }
 
   header .mascot {
@@ -159,9 +163,11 @@
   .card:nth-of-type(3) { animation-delay: .16s; }
   .card:nth-of-type(4) { animation-delay: .24s; }
 
-  .card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 16px rgba(0,0,0,.2), 0 26px 56px rgba(0,0,0,.38);
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,.2), 0 26px 56px rgba(0,0,0,.38);
+    }
   }
 
   @keyframes fadeUp {
@@ -221,13 +227,11 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
   }
 
-  .stat:hover { transform: translateY(-4px) scale(1.02); }
-
   .stat .icon { font-size: 20px; margin-bottom: 4px; }
   .stat .num  { font-family: 'Comfortaa', cursive; font-size: 27px; font-weight: 700; color: var(--accent); }
   .stat .label{ font-size: 12px; color: var(--soft); font-weight: 600; }
 
-  /* ===== ИНСТРУМЕНТЫ СЛЕВА СВЕРХУ ===== */
+  /* ===== ИНСТРУМЕНТЫ СЛЕВА СВЕРХУ (ПК) ===== */
   .tools-col {
     position: fixed;
     top: 16px;
@@ -366,7 +370,7 @@
   .panel-close {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 32px; height: 32px;
+    width: 36px; height: 36px;
     border-radius: 10px;
     font-size: 14px;
     cursor: pointer;
@@ -391,7 +395,7 @@
   .cal-nav button {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 32px; height: 32px;
+    width: 36px; height: 36px;
     border-radius: 10px;
     cursor: pointer;
     font-size: 15px;
@@ -425,7 +429,6 @@
     transition: transform .15s;
   }
 
-  .cal-day:hover { transform: scale(1.1); }
   .cal-day.dim { opacity: .25; }
   .cal-day.today { border: 2px solid var(--accent); }
 
@@ -457,7 +460,6 @@
     transition: background .15s, transform .15s;
   }
 
-  .sched-row:hover { transform: translateX(3px); }
   .sched-row.today-row { border-color: var(--accent); background: rgba(var(--rgb),.1); }
 
   .sched-day-tag {
@@ -476,8 +478,9 @@
     border: none;
     color: #e04f5f;
     cursor: pointer;
-    font-size: 13px;
-    opacity: .5;
+    font-size: 15px;
+    padding: 6px 8px;
+    opacity: .6;
   }
 
   .sched-del:hover { opacity: 1; }
@@ -504,8 +507,6 @@
     margin-bottom: 8px;
     transition: transform .15s, box-shadow .15s;
   }
-
-  .forecast-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.14); }
 
   .forecast-card .fname { font-weight: 800; font-size: 13.5px; }
   .forecast-card .fnow  { font-size: 12px; color: var(--soft); margin-top: 3px; }
@@ -627,6 +628,7 @@
     cursor: pointer;
     color: var(--ink);
     transition: background .15s;
+    flex-shrink: 0;
   }
 
   .add-close:hover, .settings-close:hover, .tips-close:hover { background: rgba(var(--rgb),.28); }
@@ -684,7 +686,7 @@
     border: 1.5px solid var(--inputborder);
     border-radius: 12px;
     font-family: 'Manrope', sans-serif;
-    font-size: 15px;
+    font-size: 16px; /* 16px = iOS не зумит поле при фокусе */
     width: 100%;
     background: var(--inputbg);
     color: var(--ink);
@@ -701,7 +703,7 @@
   .color-row { display: flex; gap: 10px; }
 
   .color-dot {
-    width: 40px; height: 40px;
+    width: 44px; height: 44px;
     border-radius: 50%;
     border: 3px solid transparent;
     cursor: pointer;
@@ -722,7 +724,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 12px;
     background: var(--inputbg);
     border: 1.5px solid var(--inputborder);
     border-radius: 12px;
@@ -735,7 +737,7 @@
 
   .check-row:hover { border-color: var(--accent); }
 
-  .check-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .check-row input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 
   .ac-list {
     display: none;
@@ -754,9 +756,9 @@
   }
 
   .ac-item {
-    padding: 10px 12px;
+    padding: 12px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 15px;
     cursor: pointer;
     display: flex;
     justify-content: space-between;
@@ -778,7 +780,7 @@
 
   .btn-main {
     width: 100%;
-    padding: 14px;
+    padding: 15px;
     background: linear-gradient(120deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #fff));
     color: #fff;
     border: none;
@@ -815,8 +817,6 @@
     transition: transform .15s;
   }
 
-  .tips-step:hover { transform: translateX(4px); }
-
   .tips-step .t-em { font-size: 26px; flex-shrink: 0; }
   .tips-step .t-ttl { font-weight: 800; font-size: 14.5px; }
   .tips-step .t-txt { font-size: 13px; color: var(--soft); margin-top: 3px; }
@@ -831,7 +831,7 @@
     cursor: pointer;
   }
 
-  .tips-check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .tips-check input { accent-color: var(--accent); width: 18px; height: 18px; }
 
   /* ===== Компактный список ===== */
   .row {
@@ -842,12 +842,12 @@
     transition: background .15s, transform .15s;
   }
 
-  .row:hover { background: var(--hoverrow); transform: translateX(3px); }
+  .row:hover { background: var(--hoverrow); }
   .row:last-child { border-bottom: none; }
 
   .row-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-  .row-name { font-weight: 800; font-size: 15.5px; min-width: 130px; }
+  .row-name { font-weight: 800; font-size: 15.5px; min-width: 130px; overflow-wrap: anywhere; }
 
   .row-avg {
     font-size: 12px;
@@ -865,7 +865,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 34px; height: 34px;
+    min-width: 36px; height: 36px;
     padding: 0 8px;
     border-radius: 11px;
     color: #fff;
@@ -874,9 +874,8 @@
     box-shadow: 0 4px 10px rgba(0,0,0,.25);
     animation: pop .25s ease;
     transition: transform .15s;
+    user-select: none;
   }
-
-  .grade:hover { transform: scale(1.15); }
 
   @keyframes pop {
     from { transform: scale(.5); opacity: 0; }
@@ -889,10 +888,10 @@
   .g2 { background: linear-gradient(135deg, #ff6b81, #e04f5f); }
   .gн { background: linear-gradient(135deg, #9aa2b8, #7b849c); }
 
-  .details { display: none; margin-top: 12px; }
+  .details { display: none; margin-top: 12px; overflow-x: auto; }
   .row.open .details { display: block; }
 
-  .details table { width: 100%; border-collapse: collapse; }
+  .details table { width: 100%; border-collapse: collapse; min-width: 320px; }
 
   .details th, .details td {
     padding: 7px 8px;
@@ -913,10 +912,10 @@
     border: none;
     color: #e04f5f;
     font-size: 14px;
-    padding: 3px 8px;
+    padding: 8px 10px;
     border-radius: 8px;
     cursor: pointer;
-    opacity: .5;
+    opacity: .55;
     transition: opacity .15s, background .15s;
   }
 
@@ -966,6 +965,7 @@
     font-size: 18px;
     cursor: pointer;
     color: var(--ink);
+    flex-shrink: 0;
   }
 
   .modal-close:hover { background: rgba(var(--rgb),.28); }
@@ -1011,13 +1011,7 @@
     transition: border-color .15s, box-shadow .15s, transform .15s;
   }
 
-  .dir-teacher:hover {
-    border-color: rgba(var(--rgb),.4);
-    box-shadow: 0 10px 22px rgba(var(--rgb),.16);
-    transform: translateY(-2px);
-  }
-
-  .dir-name { font-weight: 800; font-size: 16px; cursor: pointer; }
+  .dir-name { font-weight: 800; font-size: 16px; cursor: pointer; overflow-wrap: anywhere; }
   .dir-name:hover { color: var(--accent); }
   body.dark .dir-name:hover { color: #c4b0ff; }
 
@@ -1030,20 +1024,20 @@
     color: var(--accent);
     border: 1px solid rgba(var(--rgb),.25);
     border-radius: 10px;
-    padding: 4px 12px;
+    padding: 5px 12px;
     cursor: pointer;
     transition: all .15s;
   }
 
   body.dark .chip { color: #c4b0ff; }
-  .chip:hover { background: var(--accent); color: #fff; transform: translateY(-1px); }
+  .chip:hover { background: var(--accent); color: #fff; }
 
   .dir-subject {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 14px;
     border: 1px solid var(--line);
     border-radius: 12px;
     cursor: pointer;
@@ -1101,11 +1095,121 @@
     .tool-panel { width: min(340px, calc(100vw - 32px)); }
     .tools-col { max-width: calc(100vw - 32px); }
   }
+
+  /* ================================================
+     МОБИЛЬНАЯ ВЕРСИЯ (телефоны, ширина до 640px)
+     ================================================ */
+  @media (max-width: 640px) {
+    body { padding: 14px 10px 100px; } /* снизу запас под панель инструментов */
+
+    header { margin-bottom: 16px; }
+    header h1 { font-size: 21px; }
+    header .mascot { font-size: 34px; }
+    header p { font-size: 13px; }
+    header .greet { font-size: 13.5px; }
+    .tg-links { gap: 8px; }
+    .tg-links a { padding: 8px 13px; font-size: 12.5px; }
+
+    .add-open-btn { width: 100%; justify-content: center; }
+
+    .card { padding: 16px 13px; border-radius: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 15px; }
+
+    /* Статистика: сетка 2×2 */
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { min-width: 0; padding: 12px 8px; }
+    .stat .num { font-size: 22px; }
+    .stat .label { font-size: 11px; }
+
+    .list-head { flex-direction: column; align-items: stretch; gap: 8px; }
+    .filter-select { width: 100%; min-width: 0; }
+    .dir-btn { width: 100%; text-align: center; }
+
+    .row { padding: 12px 6px; }
+    .row-name { min-width: 0; font-size: 14.5px; }
+    .row-avg { margin-left: 0; }
+    .grade { min-width: 40px; height: 38px; font-size: 16px; }
+
+    .details table { min-width: 300px; }
+
+    /* --- Панель инструментов снизу, иконки в ряд --- */
+    .tools-col {
+      top: auto; left: 0; right: 0; bottom: 0;
+      gap: 8px;
+      padding: 0 8px calc(6px + env(safe-area-inset-bottom));
+    }
+
+    .tools {
+      flex-direction: row;
+      overflow-x: auto;
+      border-radius: 16px 16px 0 0;
+      padding: 6px;
+      gap: 2px;
+      scrollbar-width: none;
+    }
+
+    .tools::-webkit-scrollbar { display: none; }
+
+    .tools-title { display: none !important; }
+    .lbl { display: none !important; }
+    .expand-btn { display: none; }
+
+    .tool-btn {
+      flex-direction: column;
+      gap: 2px;
+      padding: 7px 11px;
+      font-size: 0;
+    }
+
+    .tool-btn .em { font-size: 21px; width: auto; }
+
+    /* Окно инструмента выдвигается снизу */
+    .tool-panel {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: calc(60px + env(safe-area-inset-bottom));
+      width: 100%;
+      max-height: 62vh;
+      border-radius: 20px 20px 0 0;
+      padding: 16px 14px;
+      animation: panelUp .25s ease;
+    }
+
+    @keyframes panelUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Модальные окна: компактнее и без острых углов по бокам */
+    .add-overlay, .settings-overlay, .tips-overlay { padding: 12px; align-items: flex-end; }
+    .add-modal, .settings-modal, .tips-modal {
+      max-width: 100%;
+      padding: 20px 16px;
+      border-radius: 22px 22px 18px 18px;
+    }
+    .add-head h3, .settings-head h3, .tips-head h3 { font-size: 17px; }
+
+    .modal { padding: 18px 14px; border-radius: 18px; }
+    .modal-head h2 { font-size: 18px; }
+    .modal-search { font-size: 15px; padding: 12px 14px; }
+    .dir-teacher { padding: 12px; }
+    .dir-name { font-size: 15px; }
+    .dir-subject { padding: 12px; }
+
+    footer { font-size: 12.5px; padding-bottom: 6px; }
+  }
+
+  /* Очень узкие экраны */
+  @media (max-width: 360px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat .num { font-size: 20px; }
+    .grade { min-width: 36px; height: 34px; }
+  }
 </style>
 </head>
 <body>
 
-<!-- ===== ИНСТРУМЕНТЫ: ИКОНКИ СЛЕВА СВЕРХУ ===== -->
+<!-- ===== ИНСТРУМЕНТЫ: на ПК — слева сверху, на телефоне — снизу ===== -->
 <div class="tools-col">
   <div class="tools" id="tools">
     <span class="tools-title">🧰 Инструменты</span>
@@ -1280,7 +1384,7 @@
 
     <div class="tips-step"><span class="t-em">📋</span><div><div class="t-ttl">Справочник</div><div class="t-txt">Все 89 преподавателей и все предметы колледжа уже вшиты в сайт. Кликнул по предмету у препода — оба поля заполнились сами.</div></div></div>
 
-    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты слева</div><div class="t-txt">Иконки — это график балла, календарь, расписание, прогноз и уровни. Кнопка «Развернуть» показывает названия. Кликни по иконке — откроется окно.</div></div></div>
+    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты</div><div class="t-txt">На компьютере — иконки слева сверху, на телефоне — полоска иконок внизу экрана. Это график балла, календарь, расписание, прогноз и уровни.</div></div></div>
 
     <div class="tips-step"><span class="t-em">✕</span><div><div class="t-ttl">Удаление оценок</div><div class="t-txt">Кликни по строке предмета — раскроется таблица с датами и кнопкой «удалить» у каждой оценки.</div></div></div>
 
@@ -1436,7 +1540,6 @@
   const TIME_RE = /^\d{2}:\d{2}$/;
   const VALID_ACCENTS = ['violet', 'green', 'blue', 'pink', 'orange'];
 
-  /* Чистка записи об оценке: возвращает корректный объект или null */
   function cleanGrade(g) {
     if (!g || typeof g !== 'object') return null;
     const subject = String(g.subject ?? '').trim().slice(0, 80);
@@ -1450,7 +1553,6 @@
     };
   }
 
-  /* Чистка записи расписания */
   function cleanLesson(l) {
     if (!l || typeof l !== 'object') return null;
     const subject = String(l.subject ?? '').trim().slice(0, 80);
@@ -1464,7 +1566,6 @@
     };
   }
 
-  /* Чистка настроек по белому списку */
   function cleanSettings(s) {
     s = (s && typeof s === 'object') ? s : {};
     return {
@@ -1517,19 +1618,15 @@
 
   /* ===== Применение настроек ===== */
   function applySettings() {
-    // Тема
     document.body.classList.remove('acc-violet', 'acc-green', 'acc-blue', 'acc-pink', 'acc-orange');
     document.body.classList.add('acc-' + settings.accent);
 
-    // Анимации
     document.body.classList.toggle('no-anim', !settings.anim);
 
-    // Заголовок (в окне и во вкладке браузера)
     const title = settings.title || 'Дневник — ТюмКЭУП';
     document.getElementById('siteTitle').textContent = title;
     document.title = title;
 
-    // Приветствие
     const greet = document.getElementById('greet');
     if (settings.name) {
       greet.style.display = 'block';
@@ -1538,10 +1635,8 @@
       greet.style.display = 'none';
     }
 
-    // Подсказки
     document.getElementById('tipsBtn').style.display = settings.tips ? '' : 'none';
 
-    // Тёмная тема
     document.body.classList.toggle('dark', dark);
     document.getElementById('themeIcon').textContent = dark ? '☀️' : '🌙';
     document.getElementById('themeLbl').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
@@ -1567,7 +1662,7 @@
     settings.accent = acc;
     document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('sel'));
     el.classList.add('sel');
-    applySettings(); // применяем сразу для предпросмотра
+    applySettings();
   }
 
   function saveSettings() {
@@ -1645,10 +1740,9 @@
       }
     };
     reader.readAsText(file);
-    ev.target.value = ''; // чтобы можно было выбрать тот же файл повторно
+    ev.target.value = '';
   }
 
-  /* Напоминание о копии раз в две недели */
   if (grades.length &&
       Date.now() - +(localStorage.getItem('diary_last_backup') || 0) > 14 * 24 * 3600 * 1000) {
     setTimeout(() => alert('💾 Не забудь сохранить резервную копию: ⚙️ Настройки → «Скачать копию»'), 800);
@@ -1665,14 +1759,13 @@
     document.getElementById('tipsOverlay').classList.remove('open');
   }
 
-  // Первый визит: показать тур (если не отключён и подсказки включены)
   if (!localStorage.getItem('diary_tour_done') && settings.tips) {
     setTimeout(openTips, 600);
   }
 
   applySettings();
 
-  /* ===== Разворот панели инструментов ===== */
+  /* ===== Разворот панели инструментов (ПК) ===== */
   if (localStorage.getItem('diary_tools_expanded') === '1') {
     document.getElementById('tools').classList.add('expanded');
     document.getElementById('expandLbl').textContent = 'Свернуть';
@@ -1779,7 +1872,6 @@
     closeAdd();
   }
 
-  /* Удаление по уникальному id, а не по индексу */
   function deleteGrade(id) {
     const i = grades.findIndex(g => g.id === id);
     if (i !== -1) {
@@ -1846,6 +1938,7 @@
 
       [...listEl.children].forEach(el => {
         el.onmousedown = e => { e.preventDefault(); pick(current[+el.dataset.i]); };
+        el.ontouchstart = e => { pick(current[+el.dataset.i]); };
       });
     }
 
