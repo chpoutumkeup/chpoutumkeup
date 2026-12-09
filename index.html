@@ -1255,6 +1255,9 @@
       <div class="stat" title="Количество пятёрок"><div class="icon">🎉</div><div class="num" id="fives">0</div><div class="label">Пятёрок</div></div>
       <div class="stat" title="Количество пропусков"><div class="icon">💤</div><div class="num" id="skips">0</div><div class="label">Пропусков</div></div>
     </div>
+    <div style="text-align:center;margin-top:14px">
+      <button class="dir-btn" title="Сделать красивую карточку с результатами" onclick="shareCard()">📸 Поделиться карточкой</button>
+    </div>
   </div>
 
   <div style="text-align:center;margin-bottom:20px">
@@ -2374,6 +2377,159 @@
     localStorage.setItem('diary_dark', dark ? '1' : '0');
     applySettings();
     if (currentTool === 'chart') renderToolBody('chart');
+  }
+
+  /* ===== Поделиться карточкой ===== */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function renderShareCard() {
+    const W = 1080, H = 1350;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Фон
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#3a2a6d');
+    bg.addColorStop(.6, '#7a4fb8');
+    bg.addColorStop(1, '#b47fd9');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Мягкие световые пятна
+    let glow = ctx.createRadialGradient(120, 120, 10, 120, 120, 320);
+    glow.addColorStop(0, 'rgba(255,197,61,.28)');
+    glow.addColorStop(1, 'rgba(255,197,61,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 560, 560);
+    glow = ctx.createRadialGradient(980, 1250, 10, 980, 1250, 340);
+    glow.addColorStop(0, 'rgba(255,255,255,.16)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(520, 900, 560, 450);
+
+    ctx.textAlign = 'center';
+
+    // Шапка
+    ctx.font = '110px sans-serif';
+    ctx.fillText('🎒', W / 2, 185);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 56px Manrope, Arial, sans-serif';
+    ctx.fillText(settings.title || 'Дневник — ТюмКЭУП', W / 2, 305);
+
+    ctx.fillStyle = '#ffc53d';
+    ctx.font = 'bold 34px Manrope, Arial, sans-serif';
+    ctx.fillText(settings.name ? 'Привет, ' + settings.name + '!' : 'Мои результаты', W / 2, 365);
+
+    // Средний балл
+    const nums = grades.filter(g => !isNaN(g.grade)).map(g => Number(g.grade));
+    const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length) : null;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 200px Manrope, Arial, sans-serif';
+    ctx.fillText(avg !== null ? avg.toFixed(2) : '—', W / 2, 590);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.font = '600 34px Manrope, Arial, sans-serif';
+    ctx.fillText(avg !== null ? 'средний балл' : 'оценок пока нет', W / 2, 650);
+
+    // Три плашки со статистикой
+    const fives = grades.filter(g => g.grade === '5').length;
+    const skips = grades.filter(g => g.grade === 'н').length;
+    const boxes = [
+      { e: '🗂️', n: grades.length, l: 'оценок' },
+      { e: '🎉', n: fives,          l: 'пятёрок' },
+      { e: '💤', n: skips,          l: 'пропусков' }
+    ];
+    const bw = 280, bh = 180, gap = 40;
+    boxes.forEach((b, i) => {
+      const bx = 80 + i * (bw + gap), by = 720;
+      ctx.fillStyle = 'rgba(255,255,255,.14)';
+      rr(ctx, bx, by, bw, bh, 30);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '48px sans-serif';
+      ctx.fillText(b.e, bx + bw / 2, by + 58);
+      ctx.font = 'bold 62px Manrope, Arial, sans-serif';
+      ctx.fillText(String(b.n), bx + bw / 2, by + 128);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.font = '600 26px Manrope, Arial, sans-serif';
+      ctx.fillText(b.l, bx + bw / 2, by + 164);
+    });
+
+    // Уровень
+    const lvl = Math.min(LEVELS.length - 1, Math.floor(fives / 10));
+    const cur = LEVELS[lvl], next = LEVELS[lvl + 1];
+    const inLvl = fives - lvl * 10;
+    const pct = next ? Math.round(inLvl / 10 * 100) : 100;
+
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    rr(ctx, 80, 950, W - 160, 300, 40);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '72px sans-serif';
+    ctx.fillText(cur.emoji, W / 2, 1035);
+    ctx.font = 'bold 44px Manrope, Arial, sans-serif';
+    ctx.fillText('Уровень: ' + cur.name, W / 2, 1105);
+
+    // Полоса прогресса
+    const pbX = 140, pbW = W - 280, pbY = 1140, pbH = 26;
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    rr(ctx, pbX, pbY, pbW, pbH, 13);
+    ctx.fill();
+    if (pct > 0) {
+      const pbFill = ctx.createLinearGradient(pbX, 0, pbX + pbW, 0);
+      pbFill.addColorStop(0, '#ffc53d');
+      pbFill.addColorStop(1, '#ffffff');
+      ctx.fillStyle = pbFill;
+      rr(ctx, pbX, pbY, Math.max(26, pbW * pct / 100), pbH, 13);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.font = '600 30px Manrope, Arial, sans-serif';
+    ctx.fillText(
+      next ? 'До «' + next.name + '»: ещё ' + (10 - inLvl) + ' ' + plural(10 - inLvl, 'пятёрка', 'пятёрки', 'пятёрок')
+           : 'Максимальный уровень — ты легенда! 👑',
+      W / 2, 1215
+    );
+
+    // Подвал
+    const d = new Date();
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.font = '600 28px Manrope, Arial, sans-serif';
+    ctx.fillText('Фокси & Ковычка · ' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(), W / 2, 1310);
+
+    return c;
+  }
+
+  function shareCard() {
+    if (!grades.length) { alert('Сначала добавьте хотя бы одну оценку 📭'); return; }
+    renderShareCard().toBlob(async blob => {
+      if (!blob) { alert('⚠️ Не удалось создать карточку'); return; }
+      const file = new File([blob], 'dnevnik-kartochka.png', { type: 'image/png' });
+      // На телефоне — системное меню «Поделиться» (Telegram и т.д.)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Мой дневник' }); return; }
+        catch (e) { if (e.name === 'AbortError') return; /* отменил — тихо */ }
+      }
+      // На ПК — скачиваем PNG
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dnevnik-kartochka.png';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      alert('📸 Карточка скачана! Теперь просто перетащи файл в чат Telegram 🙂');
+    });
   }
 
   // Esc закрывает всё
