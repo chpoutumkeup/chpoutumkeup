@@ -1218,7 +1218,6 @@
     <button class="tool-btn" data-tab="schedule" title="Расписание: твои пары на неделю" onclick="openTool('schedule', this)"><span class="em">🗓️</span><span class="lbl">Расписание</span></button>
     <button class="tool-btn" data-tab="forecast" title="Прогноз: сколько пятёрок нужно для «5»" onclick="openTool('forecast', this)"><span class="em">🎯</span><span class="lbl">Прогноз</span></button>
     <button class="tool-btn" data-tab="level" title="Уровни: прокачка за пятёрки" onclick="openTool('level', this)"><span class="em">🏆</span><span class="lbl">Уровни</span></button>
-    <button class="tool-btn" data-tab="fun" title="Развлечения: предсказания, колесо удачи и мини-игра" onclick="openTool('fun', this)"><span class="em">🎲</span><span class="lbl">Развлечения</span></button>
     <button class="tool-btn" title="Переключить тёмную/светлую тему" onclick="toggleTheme()"><span class="em" id="themeIcon">🌙</span><span class="lbl" id="themeLbl">Тёмная тема</span></button>
     <button class="tool-btn" title="Настройки: имя, цвета, анимации" onclick="openSettings()"><span class="em">⚙️</span><span class="lbl">Настройки</span></button>
     <button class="tool-btn" title="Подсказки и обучение: как всё работает" id="tipsBtn" onclick="openTips()"><span class="em">❓</span><span class="lbl">Как пользоваться</span></button>
@@ -1388,9 +1387,7 @@
 
     <div class="tips-step"><span class="t-em">📋</span><div><div class="t-ttl">Справочник</div><div class="t-txt">Все 89 преподавателей и все предметы колледжа уже вшиты в сайт. Кликнул по предмету у препода — оба поля заполнились сами.</div></div></div>
 
-    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты</div><div class="t-txt">На компьютере — иконки слева сверху, на телефоне — полоска иконок внизу экрана. График, календарь, расписание, прогноз, уровни — и раздел 🎲 с развлечениями.</div></div></div>
-
-    <div class="tips-step"><span class="t-em">🎲</span><div><div class="t-ttl">Развлечения</div><div class="t-txt">Владыка оценок погадает по фазе луны, колесо удачи подскажет, что ждёт на паре, а мини-игра «Пятёрка» скрасит скучную пару. Никто не пострадает.</div></div></div>
+    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты</div><div class="t-txt">На компьютере — иконки слева сверху, на телефоне — полоска иконок внизу экрана. Это график балла, календарь, расписание, прогноз и уровни.</div></div></div>
 
     <div class="tips-step"><span class="t-em">✕</span><div><div class="t-ttl">Удаление оценок</div><div class="t-txt">Кликни по строке предмета — раскроется таблица с датами и кнопкой «удалить» у каждой оценки.</div></div></div>
 
@@ -1792,8 +1789,7 @@
     calendar: '📅 Календарь оценок и пропусков',
     schedule: '🗓️ Моё расписание',
     forecast: '🎯 Прогноз аттестации',
-    level:    '🏆 Мои уровни',
-    fun:      '🎲 Развлечения'
+    level:    '🏆 Мои уровни'
   };
 
   function openTool(tab, btn) {
@@ -1825,7 +1821,6 @@
     if (tab === 'schedule') body.innerHTML = scheduleHTML();
     if (tab === 'forecast') body.innerHTML = forecastHTML();
     if (tab === 'level')    body.innerHTML = levelHTML();
-    if (tab === 'fun')      { body.innerHTML = funHTML(); if (funTab === 'wheel') drawWheel(); }
     if (tab === 'chart') drawChart();
     if (tab === 'schedule') setupSchedAutocomplete();
   }
@@ -2537,255 +2532,75 @@
     });
   }
 
-  /* ============================================================
-     РАЗВЛЕЧЕНИЯ: Владыка оценок · Колесо удачи · Игра «Пятёрка»
-     Модуль изолирован: не трогает оценки, расписание и настройки.
-     ============================================================ */
-  const FUN_MOON_NAMES = ['Новолуние 🌑','Растущий месяц 🌒','Первая четверть 🌓','Растущая луна 🌔','Полнолуние 🌕','Убывающая луна 🌖','Последняя четверть 🌗','Старый месяц 🌘'];
-
-  function funMoonPhase(d) {
-    const lp = 2551443; // длительность лунного цикла в секундах
-    const ref = Date.UTC(1970, 0, 7, 20, 35, 0); // известное новолуние
-    const phase = ((d.getTime() - ref) / 1000 % lp) / lp;
-    return Math.floor(phase * 8 + 0.5) % 8;
-  }
-
-  let funTab = 'oracle';
-
-  function funHTML() {
-    return `
-      <div class="modal-tabs" style="margin-bottom:12px">
-        <button class="m-tab ${funTab === 'oracle' ? 'active' : ''}" onclick="setFunTab('oracle')">🔮 Владыка</button>
-        <button class="m-tab ${funTab === 'wheel' ? 'active' : ''}" onclick="setFunTab('wheel')">🎡 Колесо</button>
-        <button class="m-tab ${funTab === 'game' ? 'active' : ''}" onclick="setFunTab('game')">🎮 Пятёрка</button>
-      </div>
-      <div id="funBody">${funTab === 'oracle' ? oracleHTML() : funTab === 'wheel' ? wheelHTML() : gameHTML()}</div>`;
-  }
-
-  function setFunTab(t) {
-    game.run = false;
-    funTab = t;
-    renderToolBody('fun');
-  }
-
-  /* --- Владыка оценок --- */
-  function oracleHTML() {
-    return `
-      <div class="forecast-card" style="text-align:center">
-        <div style="font-size:40px">🔮</div>
-        <div class="fname">Владыка оценок</div>
-        <div class="fnow">Гадаю по фазе луны, датам и количеству твоих пропусков. Наука!</div>
-      </div>
-      <div id="oracleOut" class="empty" style="padding:16px">Нажми кнопку — узнай свою судьбу</div>
-      <button class="btn-main" onclick="oracleCast()">🎲 Предскажи следующую оценку</button>`;
-  }
-
-  function oracleCast() {
-    const out = document.getElementById('oracleOut');
-    if (!out) return;
-    const moon = FUN_MOON_NAMES[funMoonPhase(new Date())];
-    const skips = grades.filter(g => g.grade === 'н').length;
-    const fives = grades.filter(g => g.grade === '5').length;
-
-    const mySubjects = [...new Set(grades.map(g => g.subject))];
-    const subject = mySubjects.length
-      ? mySubjects[Math.floor(Math.random() * mySubjects.length)]
-      : ALL_SUBJECTS[Math.floor(Math.random() * ALL_SUBJECTS.length)];
-
-    const r = Math.random() + Math.min(0.3, fives * 0.02) - Math.min(0.3, skips * 0.03);
-    let grade;
-    if (r < 0.15) grade = '2';
-    else if (r < 0.45) grade = '3';
-    else if (r < 0.8) grade = '4';
-    else grade = '5';
-
-    const intros = [
-      'Луна шепчет…', 'Звёзды выстроились в ряд…', 'Владыка вгляделся в туман…',
-      'Хрустальный шар прояснился…', 'Духи деканата подсказывают…'
-    ];
-    const verdicts = {
-      '5': ['Ярко сияет! Готовься нести свет.', 'Луна гордится тобой. Пятёрка в кармане! 🌟'],
-      '4': ['Всё складывается достойно. Четвёрка — твой путь.', 'Хорошо. Очень хорошо. Но Владыка верит в большее.'],
-      '3': ['Вижу тройку… но судьбу можно переспорить конспектом.', 'Туманно. Возьми конспект — он рассеет туман.'],
-      '2': ['Тьма сгущается… но не печаль: Владыка, возможно, пошутил.', 'О, плохо. Но представь: пропущенная пара могла бы быть хуже.']
-    };
-
-    out.innerHTML = `
-      <div class="forecast-card">
-        <div class="fname">${esc(intros[Math.floor(Math.random() * intros.length)])}</div>
-        <div class="fnow">Луна сегодня: ${moon} · твоих пропусков: ${skips}</div>
-        <div style="margin-top:10px;font-size:16px;font-weight:800">Следующая оценка по «${esc(subject)}» — ${grade}!</div>
-        <div class="fnow" style="margin-top:6px">${verdicts[grade][Math.floor(Math.random() * verdicts[grade].length)]}</div>
-      </div>`;
-  }
-
-  /* --- Колесо удачи --- */
-  const WHEEL_OPTS = [
-    { t: 'Спросят первым',          e: '🙋' },
-    { t: 'Не спросят',              e: '😌' },
-    { t: 'Контрольная!',            e: '😱' },
-    { t: 'Важное объяснение',       e: '🤓' },
-    { t: 'Самостоятельная',         e: '📝' },
-    { t: 'Опрос по домашке',        e: '📚' },
-    { t: 'Свободная тема',          e: '🎉' },
-    { t: 'Работа в парах',          e: '👫' }
-  ];
-  let wheelAngle = -Math.PI / 2;
-  let wheelSpinning = false;
-
-  function wheelHTML() {
-    return `
-      <div style="text-align:center">
-        <canvas id="wheelCv" width="280" height="280" style="display:block;margin:0 auto;max-width:100%"></canvas>
-        <button class="btn-main" style="margin-top:10px" onclick="spinWheel()">🎡 Крутить</button>
-        <div id="wheelOut" class="empty" style="padding:12px">Что меня ждёт на паре?</div>
-      </div>`;
-  }
-
-  function drawWheel() {
-    const cv = document.getElementById('wheelCv');
-    if (!cv) return;
-    const ctx = cv.getContext('2d');
-    const R = 140, cx = R, cy = R;
-    const n = WHEEL_OPTS.length, seg = 2 * Math.PI / n;
-    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#8b5cf6';
-
-    ctx.clearRect(0, 0, 280, 280);
-    WHEEL_OPTS.forEach((o, i) => {
-      const a0 = wheelAngle + i * seg, a1 = a0 + seg;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R - 4, a0, a1); ctx.closePath();
-      ctx.fillStyle = i % 2 ? accent : '#ffc53d';
-      ctx.fill();
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(a0 + seg / 2);
-      ctx.fillStyle = i % 2 ? '#fff' : '#5c4400';
-      ctx.font = 'bold 11px Manrope, Arial, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(o.t, R - 14, 4);
-      ctx.restore();
-    });
-
-    ctx.fillStyle = accent;
-    ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🎡', cx, cy + 4);
-
-    ctx.beginPath(); ctx.moveTo(cx, 2); ctx.lineTo(cx - 9, 20); ctx.lineTo(cx + 9, 20); ctx.closePath();
-    ctx.fillStyle = '#2b2350';
-    ctx.fill();
-  }
-
-  function spinWheel() {
-    if (wheelSpinning) return;
-    const cv = document.getElementById('wheelCv');
-    if (!cv) return;
-    wheelSpinning = true;
-    const out = document.getElementById('wheelOut');
-    out.textContent = 'Крути-верти…';
-
-    const target = Math.floor(Math.random() * WHEEL_OPTS.length);
-    const seg = 2 * Math.PI / WHEEL_OPTS.length;
-    const P = -Math.PI / 2; // стрелка сверху
-    const start = wheelAngle, startT = performance.now(), dur = 3600;
-
-    let final = P - (target + 0.5) * seg;
-    while (final < start) final += 2 * Math.PI;
-    final += 2 * Math.PI * 4;
-    const delta = final - start;
-
-    function frame(now) {
-      if (!document.getElementById('wheelCv')) { wheelSpinning = false; return; }
-      const t = Math.min(1, (now - startT) / dur);
-      wheelAngle = start + delta * (1 - Math.pow(1 - t, 3));
-      drawWheel();
-      if (t < 1) requestAnimationFrame(frame);
-      else {
-        wheelSpinning = false;
-        const o = WHEEL_OPTS[target];
-        out.innerHTML = `
-          <div class="forecast-card">
-            <div class="fname">${o.e} ${esc(o.t)}</div>
-            <div class="fnow">Владыка не отвечает за реальность 😉</div>
-          </div>`;
-      }
+  // Esc закрывает всё
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeDirectory();
+      closeAdd();
+      closeSettings();
+      closeToolPanel();
+      document.getElementById('tipsOverlay').classList.remove('open');
     }
-    requestAnimationFrame(frame);
+  });
+
+  /* ===== Рендер дневника ===== */
+  function render() {
+    const subjects = [...new Set(grades.map(g => g.subject))];
+
+    const filterSelect = document.getElementById('filterSelect');
+    const savedFilter = currentSubject;
+    filterSelect.innerHTML = '<option value="">📚 Все оценки</option>' +
+      subjects.map(s => `<option value="${esc(s)}" ${s === savedFilter ? 'selected' : ''}>${esc(s)} (${grades.filter(g => g.subject === s).length})</option>`).join('');
+
+    document.getElementById('listTitle').innerHTML =
+      currentSubject ? `📖 ${esc(currentSubject)}` : '📚 Все оценки';
+
+    const list = document.getElementById('list');
+    const rows = currentSubject ? subjects.filter(s => s === currentSubject) : subjects;
+
+    if (rows.length === 0) {
+      list.innerHTML = '<div class="empty"><span class="big">📭</span>Оценок пока нет.<br>Нажмите «＋ Добавить оценку» — и дневник оживёт!</div>';
+    } else {
+      list.innerHTML = rows.map(subject => {
+        const items = grades
+          .filter(g => g.subject === subject)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        return `
+          <div class="row ${openRow === subject ? 'open' : ''}" data-subj="${esc(subject)}" onclick="toggleRow(this.dataset.subj)">
+            <div class="row-top">
+              <span class="row-name">${esc(subject)}</span>
+              <span class="row-avg">средний ${avgOf(items)}</span>
+            </div>
+            <div class="grades-line">
+              ${items.map(g => `<span class="grade g${g.grade}" title="${esc(g.date.split('-').reverse().join('.') + (g.teacher ? ' · ' + g.teacher : ''))}">${esc(g.grade)}</span>`).join('')}
+            </div>
+            <div class="details" onclick="event.stopPropagation()">
+              <table>
+                <tr><th>Дата</th><th>Оценка</th><th>Учитель</th><th></th></tr>
+                ${[...items].reverse().map(g => `
+                  <tr>
+                    <td>${esc(g.date.split('-').reverse().join('.'))}</td>
+                    <td><span class="grade g${g.grade}" style="min-width:28px;height:28px;font-size:13px">${esc(g.grade)}</span></td>
+                    <td>${esc(g.teacher || '—')}</td>
+                    <td><button class="delete-btn" data-id="${esc(g.id)}" onclick="deleteGrade(this.dataset.id)">✕ удалить</button></td>
+                  </tr>`).join('')}
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    const scope = currentSubject ? grades.filter(g => g.subject === currentSubject) : grades;
+
+    document.getElementById('avg').textContent = avgOf(scope);
+    document.getElementById('count').textContent = scope.length;
+    document.getElementById('fives').textContent = scope.filter(g => g.grade === '5').length;
+    document.getElementById('skips').textContent = scope.filter(g => g.grade === 'н').length;
   }
 
-  /* --- Игра «Пятёрка» --- */
-  const GAME_H = 280;
-  const game = { run: false, x: 60, gy: 0, vy: 0, items: [], speed: 2.6, score: 0, best: 0, raf: null, t: 0 };
+  render();
+</script>
 
-  function gameHTML() {
-    if (game.raf) cancelAnimationFrame(game.raf);
-    game.run = false;
-    game.score = 0; game.items = []; game.gy = 0; game.vy = 0; game.t = 0; game.speed = 2.6;
-    game.best = load('diary_game_best', 0);
-    return `
-      <div style="text-align:center">
-        <canvas id="gameCv" width="340" height="${GAME_H}" onclick="gameJump()"
-          style="display:block;margin:0 auto;width:100%;max-width:340px;border-radius:14px;background:#241a4d;touch-action:manipulation;cursor:pointer"></canvas>
-        <div style="font-size:12px;color:var(--soft);margin-top:6px">Тап / клик / пробел — прыжок. Собирай пятёрки, уворачивайся от «Н»</div>
-        <button class="btn-main" style="margin-top:8px" onclick="startGame()">▶ Играть</button>
-      </div>`;
-  }
-
-  function startGame() {
-    const cv = document.getElementById('gameCv');
-    if (!cv) return;
-    game.run = true;
-    game.score = 0; game.items = []; game.gy = 0; game.vy = 0; game.t = 0; game.speed = 2.6;
-    const ctx = cv.getContext('2d');
-    const W = 340, H = GAME_H, ground = H - 26;
-
-    function frame() {
-      const panel = document.getElementById('toolPanel');
-      if (!game.run || !panel || !panel.classList.contains('open')) { game.run = false; return; }
-      game.t++;
-
-      game.vy += 0.55;
-      game.gy += game.vy;
-      if (game.gy > 0) { game.gy = 0; game.vy = 0; }
-      game.speed = 2.6 + game.t / 900;
-
-      if (game.t % Math.max(38, Math.floor(90 - game.speed * 6)) === 0) {
-        const isFive = Math.random() < 0.62;
-        game.items.push({
-          x: W + 20,
-          y: ground - (isFive ? 46 + Math.random() * 44 : 10),
-          five: isFive
-        });
-      }
-      game.items.forEach(it => it.x -= game.speed);
-      game.items = game.items.filter(it => it.x > -30);
-
-      const py = ground + game.gy;
-      let dead = false;
-      game.items.forEach(it => {
-        const dx = it.x - game.x;
-        if (it.five) {
-          if (Math.abs(dx) < 22 && Math.abs(it.y - py) < 30) { it.hit = true; game.score++; }
-        } else if (Math.abs(dx) < 20 && game.gy > -26) {
-          dead = true;
-        }
-      });
-      game.items = game.items.filter(it => !it.hit);
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,.25)';
-      for (let i = 0; i < 18; i++) {
-        ctx.fillRect(W - 1 - ((i * 97 + game.t) % W), (i * 53) % (ground - 60), 2, 2);
-      }
-      ctx.fillStyle = '#4a3f7d';
-      ctx.fillRect(0, ground, W, H - ground);
-      ctx.fillStyle = 'rgba(255,255,255,.15)';
-      ctx.fillRect(0, ground, W, 2);
-
-      ctx.textAlign = 'center';
-      game.items.forEach(it => {
-        ctx.font = it.five ? 'bold 26px Manrope, Arial' : 'bold 24px Manrope, Arial';
-        ctx.fillStyle = it.five ? '#34c98e' : '#e04f5f';
-        ctx.fillText(it.five ? '5' : 'Н',
+</body>
+</html>
