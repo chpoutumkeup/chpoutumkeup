@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>Дневник — ТюмКЭУП</title>
 
 <!-- Иконка сайта: корешок книги с пятёркой -->
@@ -27,7 +27,7 @@
     --hoverrow: rgba(139,92,246,.07);
   }
 
-  /* ===== Цветовые темы (выбираются в настройках) ===== */
+  /* ===== Цветовые темы ===== */
   body.acc-violet { --accent: #8b5cf6; --rgb: 139,92,246; --accent2: #ffc53d; }
   body.acc-green  { --accent: #10b981; --rgb: 16,185,129; --accent2: #ffd53d; }
   body.acc-blue   { --accent: #3b82f6; --rgb: 59,130,246; --accent2: #ffc53d; }
@@ -53,21 +53,31 @@
     animation: none !important;
   }
 
+  /* Блокировка прокрутки страницы, пока открыто окно/панель */
+  body.locked { overflow: hidden; }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: auto;
+  }
 
   body {
     font-family: 'Manrope', sans-serif;
     background: linear-gradient(140deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
     min-height: 100vh;
     color: var(--ink);
-    padding: 24px 16px 0;
+    /* Отступ сверху под верхнюю полосу инструментов */
+    padding: 88px 16px 0;
     display: flex;
     flex-direction: column;
     transition: background .4s, color .4s;
     -webkit-tap-highlight-color: transparent;
   }
 
-  button, .row, .chip, .dir-name, .dir-subject { touch-action: manipulation; }
+  button, .row, .chip, .dir-name, .dir-subject, .dl-row, .sched-row { touch-action: manipulation; }
+  .row, .dl-row, .sched-row, .dir-subject, .cal-day, .tool-btn { user-select: none; }
 
   body::before, body::after {
     content: '';
@@ -146,7 +156,7 @@
 
   .tg-links a:hover { background: rgba(255,255,255,.26); transform: translateY(-2px); }
 
-  /* ===== Карточки: глубина и появление ===== */
+  /* ===== Карточки ===== */
   .card {
     background: var(--glass);
     backdrop-filter: blur(12px);
@@ -212,7 +222,7 @@
 
   .dir-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(255,197,61,.5); }
 
-  /* ===== Статистика ===== */
+  /* ===== СТАТИСТИКА (как было: плитки с иконкой, числом и подписью) ===== */
   .stats { display: flex; gap: 14px; flex-wrap: wrap; }
 
   .stat {
@@ -231,41 +241,51 @@
   .stat .num  { font-family: 'Comfortaa', cursive; font-size: 27px; font-weight: 700; color: var(--accent); }
   .stat .label{ font-size: 12px; color: var(--soft); font-weight: 600; }
 
-  /* ===== ИНСТРУМЕНТЫ СЛЕВА СВЕРХУ (ПК) ===== */
+  /* ===== ИНСТРУМЕНТЫ: ГОРИЗОНТАЛЬНАЯ ПОЛОСА СВЕРХУ ===== */
   .tools-col {
     position: fixed;
-    top: 16px;
-    left: 16px;
+    top: 10px;
+    left: 12px;
+    right: 12px;
     z-index: 92;
     display: flex;
     flex-direction: column;
     gap: 10px;
     align-items: flex-start;
+    pointer-events: none;
   }
 
   .tools {
+    pointer-events: auto;
     background: var(--glass);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255,255,255,.3);
     border-radius: 18px;
-    padding: 8px;
+    padding: 6px 8px;
     box-shadow: 0 4px 10px rgba(0,0,0,.2), 0 16px 40px rgba(0,0,0,.38);
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    transition: width .25s ease, box-shadow .25s;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    transition: box-shadow .25s;
   }
 
+  .tools::-webkit-scrollbar { display: none; }
   .tools:hover { box-shadow: 0 6px 14px rgba(0,0,0,.24), 0 22px 50px rgba(0,0,0,.44); }
 
   .tool-btn {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     border: none;
     background: transparent;
     border-radius: 12px;
-    padding: 8px;
+    padding: 8px 10px;
+    min-height: 44px;
     cursor: pointer;
     font-family: 'Manrope', sans-serif;
     font-size: 13.5px;
@@ -273,6 +293,7 @@
     color: var(--ink);
     white-space: nowrap;
     transition: background .2s, transform .15s;
+    flex-shrink: 0;
   }
 
   .tool-btn .em {
@@ -304,9 +325,10 @@
     color: var(--soft);
     text-transform: uppercase;
     letter-spacing: 1px;
-    padding: 4px 8px 6px;
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 4px;
+    padding: 0 10px;
+    border-right: 1px solid var(--line);
+    margin-right: 4px;
+    white-space: nowrap;
   }
 
   .expand-btn {
@@ -314,7 +336,8 @@
     background: rgba(var(--rgb),.1);
     color: var(--ink);
     border-radius: 10px;
-    padding: 7px 8px;
+    padding: 8px 10px;
+    min-height: 44px;
     font-family: 'Manrope', sans-serif;
     font-size: 12px;
     font-weight: 800;
@@ -325,6 +348,7 @@
     align-items: center;
     gap: 6px;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .expand-btn:hover { background: rgba(var(--rgb),.22); }
@@ -332,12 +356,16 @@
   .expand-btn .ex-lbl { display: none; }
   .tools.expanded .expand-btn .ex-lbl { display: inline; }
 
-  /* Окно с содержимым инструмента */
+  /* Окно с содержимым инструмента — под полосой */
   .tool-panel {
     display: none;
-    width: 360px;
-    max-height: calc(100vh - 140px);
+    pointer-events: auto;
+    width: 380px;
+    max-width: min(420px, calc(100vw - 24px));
+    max-height: calc(100vh - 110px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     background: var(--glass);
     backdrop-filter: blur(16px);
     border: 1px solid rgba(255,255,255,.3);
@@ -350,8 +378,8 @@
   .tool-panel.open { display: block; }
 
   @keyframes panelIn {
-    from { transform: translateX(-14px); opacity: 0; }
-    to   { transform: translateX(0); opacity: 1; }
+    from { transform: translateY(-12px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
   }
 
   .panel-head {
@@ -370,7 +398,7 @@
   .panel-close {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 36px; height: 36px;
+    width: 40px; height: 40px;
     border-radius: 10px;
     font-size: 14px;
     cursor: pointer;
@@ -395,7 +423,7 @@
   .cal-nav button {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 36px; height: 36px;
+    width: 40px; height: 40px;
     border-radius: 10px;
     cursor: pointer;
     font-size: 15px;
@@ -452,7 +480,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 10px;
+    padding: 10px;
     border: 1px solid var(--line);
     border-radius: 10px;
     margin-bottom: 7px;
@@ -479,7 +507,8 @@
     color: #e04f5f;
     cursor: pointer;
     font-size: 15px;
-    padding: 6px 8px;
+    min-width: 40px; min-height: 40px;
+    padding: 8px;
     opacity: .6;
   }
 
@@ -497,7 +526,7 @@
 
   .f-row { margin-bottom: 8px; }
   .f-two { display: flex; gap: 8px; }
-  .f-two > * { flex: 1; }
+  .f-two > * { flex: 1; min-width: 0; }
 
   /* --- Прогноз --- */
   .forecast-card {
@@ -586,6 +615,7 @@
     justify-content: center;
     padding: 16px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .add-overlay.open, .settings-overlay.open, .tips-overlay.open { display: flex; }
@@ -622,7 +652,7 @@
   .add-close, .settings-close, .tips-close {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 38px; height: 38px;
+    width: 42px; height: 42px;
     border-radius: 12px;
     font-size: 17px;
     cursor: pointer;
@@ -649,7 +679,7 @@
 
   .gp-btn {
     flex: 1;
-    height: 52px;
+    height: 54px;
     border: 2px solid transparent;
     border-radius: 14px;
     color: #fff;
@@ -686,7 +716,7 @@
     border: 1.5px solid var(--inputborder);
     border-radius: 12px;
     font-family: 'Manrope', sans-serif;
-    font-size: 16px; /* 16px = iOS не зумит поле при фокусе */
+    font-size: 16px;
     width: 100%;
     background: var(--inputbg);
     color: var(--ink);
@@ -699,11 +729,10 @@
     box-shadow: 0 0 0 4px rgba(var(--rgb),.16);
   }
 
-  /* Цветовые темы в настройках */
   .color-row { display: flex; gap: 10px; }
 
   .color-dot {
-    width: 44px; height: 44px;
+    width: 46px; height: 46px;
     border-radius: 50%;
     border: 3px solid transparent;
     cursor: pointer;
@@ -719,7 +748,6 @@
   .cd-pink   { background: linear-gradient(135deg, #ec4899, #f9a8d4); }
   .cd-orange { background: linear-gradient(135deg, #f97316, #fdba74); }
 
-  /* Чекбоксы в настройках */
   .check-row {
     display: flex;
     align-items: center;
@@ -749,14 +777,15 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     box-shadow: 0 12px 30px rgba(0,0,0,.4);
-    max-height: 240px;
+    max-height: 220px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     z-index: 110;
     padding: 5px;
   }
 
   .ac-item {
-    padding: 12px;
+    padding: 14px 12px;
     border-radius: 8px;
     font-size: 15px;
     cursor: pointer;
@@ -888,13 +917,13 @@
   .g2 { background: linear-gradient(135deg, #ff6b81, #e04f5f); }
   .gн { background: linear-gradient(135deg, #9aa2b8, #7b849c); }
 
-  .details { display: none; margin-top: 12px; overflow-x: auto; }
+  .details { display: none; margin-top: 12px; overflow-x: auto; overscroll-behavior: contain; }
   .row.open .details { display: block; }
 
   .details table { width: 100%; border-collapse: collapse; min-width: 320px; }
 
   .details th, .details td {
-    padding: 7px 8px;
+    padding: 9px 8px;
     text-align: left;
     border-bottom: 1px solid var(--line);
     font-size: 13px;
@@ -912,6 +941,7 @@
     border: none;
     color: #e04f5f;
     font-size: 14px;
+    min-height: 40px;
     padding: 8px 10px;
     border-radius: 8px;
     cursor: pointer;
@@ -934,6 +964,7 @@
     z-index: 100;
     padding: 20px 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
@@ -960,7 +991,7 @@
   .modal-close {
     background: rgba(var(--rgb),.1);
     border: none;
-    width: 40px; height: 40px;
+    width: 42px; height: 42px;
     border-radius: 12px;
     font-size: 18px;
     cursor: pointer;
@@ -974,7 +1005,7 @@
 
   .m-tab {
     flex: 1;
-    padding: 12px;
+    padding: 13px;
     border: 1.5px solid var(--inputborder);
     background: var(--inputbg);
     border-radius: 12px;
@@ -997,6 +1028,7 @@
   .dir-list {
     max-height: 62vh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding-right: 6px;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1024,7 +1056,7 @@
     color: var(--accent);
     border: 1px solid rgba(var(--rgb),.25);
     border-radius: 10px;
-    padding: 5px 12px;
+    padding: 8px 12px;
     cursor: pointer;
     transition: all .15s;
   }
@@ -1037,7 +1069,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    padding: 14px;
+    padding: 16px 14px;
     border: 1px solid var(--line);
     border-radius: 12px;
     cursor: pointer;
@@ -1092,15 +1124,13 @@
 
   @media (max-width: 900px) {
     .dir-list { grid-template-columns: 1fr; }
-    .tool-panel { width: min(340px, calc(100vw - 32px)); }
-    .tools-col { max-width: calc(100vw - 32px); }
   }
 
   /* ================================================
-     МОБИЛЬНАЯ ВЕРСИЯ (телефоны, ширина до 640px)
+     МОБИЛЬНАЯ ВЕРСИЯ
      ================================================ */
   @media (max-width: 640px) {
-    body { padding: 14px 10px 100px; } /* снизу запас под панель инструментов */
+    body { padding: 76px 10px 20px; }
 
     header { margin-bottom: 16px; }
     header h1 { font-size: 21px; }
@@ -1108,14 +1138,14 @@
     header p { font-size: 13px; }
     header .greet { font-size: 13.5px; }
     .tg-links { gap: 8px; }
-    .tg-links a { padding: 8px 13px; font-size: 12.5px; }
+    .tg-links a { padding: 10px 14px; font-size: 12.5px; }
 
-    .add-open-btn { width: 100%; justify-content: center; }
+    .add-open-btn { width: 100%; justify-content: center; min-height: 48px; }
 
     .card { padding: 16px 13px; border-radius: 16px; margin-bottom: 14px; }
     .card h2 { font-size: 15px; }
 
-    /* Статистика: сетка 2×2 */
+    /* Статистика: сетка 2×2, как было */
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat { min-width: 0; padding: 12px 8px; }
     .stat .num { font-size: 22px; }
@@ -1123,64 +1153,46 @@
 
     .list-head { flex-direction: column; align-items: stretch; gap: 8px; }
     .filter-select { width: 100%; min-width: 0; }
-    .dir-btn { width: 100%; text-align: center; }
+    .dir-btn { width: 100%; text-align: center; min-height: 44px; }
 
-    .row { padding: 12px 6px; }
+    .row { padding: 13px 6px; }
     .row-name { min-width: 0; font-size: 14.5px; }
     .row-avg { margin-left: 0; }
     .grade { min-width: 40px; height: 38px; font-size: 16px; }
 
     .details table { min-width: 300px; }
 
-    /* --- Панель инструментов снизу, иконки в ряд --- */
     .tools-col {
-      top: auto; left: 0; right: 0; bottom: 0;
-      gap: 8px;
-      padding: 0 8px calc(6px + env(safe-area-inset-bottom));
+      top: calc(6px + env(safe-area-inset-top));
+      left: 8px;
+      right: 8px;
     }
 
     .tools {
-      flex-direction: row;
-      overflow-x: auto;
-      border-radius: 16px 16px 0 0;
-      padding: 6px;
-      gap: 2px;
-      scrollbar-width: none;
+      padding: 4px 6px;
+      border-radius: 14px;
     }
 
-    .tools::-webkit-scrollbar { display: none; }
-
-    .tools-title { display: none !important; }
-    .lbl { display: none !important; }
-    .expand-btn { display: none; }
-
     .tool-btn {
-      flex-direction: column;
-      gap: 2px;
-      padding: 7px 11px;
+      padding: 6px 10px;
+      min-height: 44px;
       font-size: 0;
+      gap: 0;
     }
 
     .tool-btn .em { font-size: 21px; width: auto; }
+    .tools.expanded .tool-btn { font-size: 12px; gap: 6px; }
+    .tools.expanded .tools-title { display: none !important; }
+    .expand-btn { min-height: 44px; padding: 6px 10px; }
 
-    /* Окно инструмента выдвигается снизу */
     .tool-panel {
-      position: fixed;
-      left: 0; right: 0;
-      bottom: calc(60px + env(safe-area-inset-bottom));
       width: 100%;
-      max-height: 62vh;
-      border-radius: 20px 20px 0 0;
+      max-width: calc(100vw - 16px);
+      max-height: min(62vh, calc(100dvh - 150px));
       padding: 16px 14px;
-      animation: panelUp .25s ease;
+      border-radius: 18px;
     }
 
-    @keyframes panelUp {
-      from { transform: translateY(30px); opacity: 0; }
-      to   { transform: translateY(0); opacity: 1; }
-    }
-
-    /* Модальные окна: компактнее и без острых углов по бокам */
     .add-overlay, .settings-overlay, .tips-overlay { padding: 12px; align-items: flex-end; }
     .add-modal, .settings-modal, .tips-modal {
       max-width: 100%;
@@ -1194,7 +1206,10 @@
     .modal-search { font-size: 15px; padding: 12px 14px; }
     .dir-teacher { padding: 12px; }
     .dir-name { font-size: 15px; }
-    .dir-subject { padding: 12px; }
+    .dir-subject { padding: 13px; }
+
+    .dl-top { flex-wrap: nowrap; }
+    .dl-when { white-space: normal; }
 
     footer { font-size: 12.5px; padding-bottom: 6px; }
   }
@@ -1204,20 +1219,93 @@
     .stats { grid-template-columns: 1fr 1fr; }
     .stat .num { font-size: 20px; }
     .grade { min-width: 36px; height: 34px; }
+    .tool-btn { padding: 6px 8px; }
   }
+
+  /* ===== ИГРА ===== */
+  #gameOverlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,8,40,.75); backdrop-filter: blur(6px);
+    z-index: 120; align-items: center; justify-content: center; padding: 16px;
+    overscroll-behavior: contain;
+  }
+  #gameOverlay.open { display: flex; }
+  .game-box {
+    background: var(--glass); border: 1px solid rgba(255,255,255,.3);
+    border-radius: 22px; padding: 18px; max-width: 680px; width: 100%;
+    box-shadow: 0 12px 24px rgba(0,0,0,.3), 0 30px 70px rgba(0,0,0,.5);
+    text-align: center; animation: modalIn .28s cubic-bezier(.34,1.3,.64,1);
+    max-height: 92vh; overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .game-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .game-head h3 { font-family: 'Comfortaa', cursive; font-size: 18px; color: var(--ink); }
+  #gameCanvas {
+    background: #f5efd7; border: 3px solid var(--inputborder); border-radius: 12px;
+    max-width: 100%; max-height: 60vh; touch-action: none;
+  }
+  .game-hint { font-size: 13px; color: var(--soft); margin-top: 8px; font-weight: 600; }
+  #gameMenu { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+  #gameMenu .gav {
+    width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--inputborder);
+    background: var(--accent); color: #fff; font-size: 26px; line-height: 50px;
+    text-align: center; cursor: pointer; user-select: none;
+  }
+  #gameMenu .gav.sel { border-color: var(--accent2); transform: scale(1.12); }
+  .game-pad { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+  .game-pad button {
+    width: 56px; height: 56px; font-size: 22px; border: none; border-radius: 12px;
+    background: var(--inputbg); color: var(--ink); cursor: pointer; border: 1.5px solid var(--inputborder);
+    touch-action: manipulation;
+  }
+
+  /* ===== Дедлайны ===== */
+  .dl-row {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: var(--inputbg);
+  }
+  .dl-row.done { opacity: .55; }
+  .dl-row.done .dl-title { text-decoration: line-through; }
+  .dl-top { display: flex; align-items: flex-start; gap: 10px; }
+  .dl-check {
+    width: 24px; height: 24px;
+    accent-color: var(--accent); cursor: pointer; flex-shrink: 0; margin-top: 1px;
+  }
+  .dl-title { font-weight: 800; font-size: 14px; overflow-wrap: anywhere; }
+  .dl-subj { font-size: 11.5px; color: var(--soft); font-weight: 700; margin-top: 2px; }
+  .dl-when { font-size: 12px; font-weight: 800; margin-top: 6px; }
+  .dl-when.ok    { color: #1fa971; }
+  .dl-when.warn  { color: #d97706; }
+  .dl-when.hot   { color: #e04f5f; }
+  .dl-when.past  { color: #7b849c; }
+  .dl-bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 7px; }
+  .dl-bar i { display: block; height: 100%; border-radius: 4px; transition: width .4s; }
+  .dl-del {
+    margin-left: auto;
+    background: none; border: none; color: #e04f5f; cursor: pointer;
+    font-size: 14px; min-width: 40px; min-height: 40px;
+    padding: 8px; opacity: .55; flex-shrink: 0;
+  }
+  .dl-del:hover { opacity: 1; }
+  .dl-legend { font-size: 11px; color: var(--soft); margin-top: 10px; text-align: center; }
 </style>
 </head>
 <body>
 
-<!-- ===== ИНСТРУМЕНТЫ: на ПК — слева сверху, на телефоне — снизу ===== -->
+<!-- ===== ИНСТРУМЕНТЫ: горизонтальная полоса сверху ===== -->
 <div class="tools-col">
   <div class="tools" id="tools">
     <span class="tools-title">🧰 Инструменты</span>
     <button class="tool-btn" data-tab="chart" title="График: как менялся твой средний балл" onclick="openTool('chart', this)"><span class="em">📈</span><span class="lbl">График балла</span></button>
     <button class="tool-btn" data-tab="calendar" title="Календарь: оценки и пропуски по дням" onclick="openTool('calendar', this)"><span class="em">📅</span><span class="lbl">Календарь</span></button>
     <button class="tool-btn" data-tab="schedule" title="Расписание: твои пары на неделю" onclick="openTool('schedule', this)"><span class="em">🗓️</span><span class="lbl">Расписание</span></button>
+    <button class="tool-btn" data-tab="deadlines" title="Дедлайны: что сдать и когда" onclick="openTool('deadlines', this)"><span class="em">📓</span><span class="lbl">Дедлайны</span></button>
     <button class="tool-btn" data-tab="forecast" title="Прогноз: сколько пятёрок нужно для «5»" onclick="openTool('forecast', this)"><span class="em">🎯</span><span class="lbl">Прогноз</span></button>
     <button class="tool-btn" data-tab="level" title="Уровни: прокачка за пятёрки" onclick="openTool('level', this)"><span class="em">🏆</span><span class="lbl">Уровни</span></button>
+    <button class="tool-btn" title="Игра: убеги от двоек и собери пятёрки" onclick="openGame()"><span class="em">🎮</span><span class="lbl">Игра</span></button>
     <button class="tool-btn" title="Переключить тёмную/светлую тему" onclick="toggleTheme()"><span class="em" id="themeIcon">🌙</span><span class="lbl" id="themeLbl">Тёмная тема</span></button>
     <button class="tool-btn" title="Настройки: имя, цвета, анимации" onclick="openSettings()"><span class="em">⚙️</span><span class="lbl">Настройки</span></button>
     <button class="tool-btn" title="Подсказки и обучение: как всё работает" id="tipsBtn" onclick="openTips()"><span class="em">❓</span><span class="lbl">Как пользоваться</span></button>
@@ -1248,6 +1336,7 @@
     </div>
   </header>
 
+  <!-- ===== Статистика: как было ===== -->
   <div class="card">
     <div class="stats">
       <div class="stat" title="Среднее арифметическое всех числовых оценок"><div class="icon">⭐</div><div class="num" id="avg">—</div><div class="label">Средний балл</div></div>
@@ -1385,9 +1474,11 @@
 
     <div class="tips-step"><span class="t-em">✏️</span><div><div class="t-ttl">Добавление оценки</div><div class="t-txt">Нажми «＋ Добавить оценку» в шапке. Начни писать предмет — список сам сузится. Оценку выбирай цветной кнопкой — промахнуться сложно.</div></div></div>
 
-    <div class="tips-step"><span class="t-em">📋</span><div><div class="t-ttl">Справочник</div><div class="t-txt">Все 89 преподавателей и все предметы колледжа уже вшиты в сайт. Кликнул по предмету у препода — оба поля заполнились сами.</div></div></div>
+    <div class="tips-step"><span class="t-em">📋</span><div><div class="t-ttl">Справочник</div><div class="t-txt">Все преподаватели и предметы колледжа уже вшиты в сайт. Кликнул по предмету у препода — оба поля заполнились сами.</div></div></div>
 
-    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты</div><div class="t-txt">На компьютере — иконки слева сверху, на телефоне — полоска иконок внизу экрана. Это график балла, календарь, расписание, прогноз и уровни.</div></div></div>
+    <div class="tips-step"><span class="t-em">🧰</span><div><div class="t-ttl">Инструменты</div><div class="t-txt">Полоса иконок сверху: график, календарь, расписание, дедлайны, прогноз, уровни и игра. На телефоне иконки компактнее и листаются вбок.</div></div></div>
+
+    <div class="tips-step"><span class="t-em">📓</span><div><div class="t-ttl">Дедлайны</div><div class="t-txt">Записывай, что и когда сдать. Полоса под задачей заполняется по мере приближения срока: жёлтая — скоро, красная — горит!</div></div></div>
 
     <div class="tips-step"><span class="t-em">✕</span><div><div class="t-ttl">Удаление оценок</div><div class="t-txt">Кликни по строке предмета — раскроется таблица с датами и кнопкой «удалить» у каждой оценки.</div></div></div>
 
@@ -1414,12 +1505,31 @@
   </div>
 </div>
 
+<!-- ===== Игра «Ученик против двоек» ===== -->
+<div id="gameOverlay" onclick="if (event.target === this) closeGame()">
+  <div class="game-box">
+    <div class="game-head">
+      <h3>🎮 Ученик против двоек</h3>
+      <button class="modal-close" onclick="closeGame()">✕</button>
+    </div>
+    <div id="gameMenuWrap">
+      <div class="game-hint">Выбери аватар и жми «Играть». Собери все пятёрки уровня, не попавшись двойкам!</div>
+      <div id="gameMenu"></div>
+    </div>
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <div class="game-pad" id="gamePad" style="display:none">
+      <button data-dir="left">◀</button><button data-dir="up">▲</button>
+      <button data-dir="down">▼</button><button data-dir="right">▶</button>
+    </div>
+    <div class="game-hint" id="gameHintLine">Стрелки или WASD. На телефоне — тяни палец по полю.</div>
+  </div>
+</div>
+
 <footer>
   <div class="line"></div>
   Разработчики бота и сайта Фокси &amp; Ковычка<br>
   <a href="https://t.me/rasp_chpoubot" target="_blank" rel="noopener">@rasp_chpoubot</a> · поддержка: <a href="https://t.me/chpoutumkeup" target="_blank" rel="noopener">@chpoutumkeup</a>
 </footer>
-
 <script>
   /* ===== База преподавателей ТюмКЭУП ===== */
   const TEACHERS = [
@@ -1518,7 +1628,7 @@
   const DAY_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
   const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
-  /* ===== Безопасность: экранирование и безопасное чтение хранилища ===== */
+  /* ===== Безопасность и утилиты ===== */
   function esc(s) {
     return String(s).replace(/[&<>"']/g, c => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -1578,6 +1688,18 @@
       anim: s.anim !== false,
       tips: s.tips !== false
     };
+  }
+
+  /* ===== ФИКС ПРЫЖКОВ: сохранение прокрутки при перерисовке ===== */
+  function withScroll(container, fn, winScroll) {
+    const winY = window.scrollY || window.pageYOffset || 0;
+    const elY = winScroll ? 0 : container.scrollTop;
+    fn();
+    if (winScroll) {
+      window.scrollTo({ top: winY, behavior: 'instant' });
+    } else {
+      container.scrollTop = elY;
+    }
   }
 
   /* ===== Данные ===== */
@@ -1655,10 +1777,12 @@
       d.classList.toggle('sel', d.dataset.acc === settings.accent));
     document.getElementById('setMsg').textContent = '';
     document.getElementById('settingsOverlay').classList.add('open');
+    document.body.classList.add('locked');
   }
 
   function closeSettings() {
     document.getElementById('settingsOverlay').classList.remove('open');
+    refreshBodyLock();
   }
 
   function pickColor(acc, el) {
@@ -1686,7 +1810,7 @@
 
   /* ===== Резервная копия ===== */
   function exportData() {
-    const data = { version: 1, grades, schedule, settings };
+    const data = { version: 1, grades, schedule, settings, deadlines };
     try {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1728,6 +1852,10 @@
           schedule = data.schedule.map(cleanLesson).filter(Boolean).slice(0, 300);
           saveSchedule();
         }
+        if (Array.isArray(data.deadlines)) {
+          deadlines = data.deadlines.map(cleanDeadline).filter(Boolean).slice(0, 500);
+          saveDeadlines();
+        }
         if (data.settings && typeof data.settings === 'object') {
           settings = cleanSettings(data.settings);
           try { localStorage.setItem('diary_settings', JSON.stringify(settings)); } catch (e) {}
@@ -1751,15 +1879,41 @@
     setTimeout(() => alert('💾 Не забудь сохранить резервную копию: ⚙️ Настройки → «Скачать копию»'), 800);
   }
 
+  /* ===== Дедлайны: данные ===== */
+  const DEADLINES_KEY = 'diary_deadlines';
+
+  function cleanDeadline(d) {
+    if (!d || typeof d !== 'object') return null;
+    const title = String(d.title ?? '').trim().slice(0, 120);
+    const subject = String(d.subject ?? '').trim().slice(0, 80);
+    const date = String(d.date ?? '').trim();
+    const done = !!d.done;
+    const created = DATE_RE.test(String(d.created ?? '')) ? d.created : new Date().toISOString().slice(0, 10);
+    if (!title || !DATE_RE.test(date)) return null;
+    return { id: makeId(), title, subject, date, done, created };
+  }
+
+  let deadlines = load(DEADLINES_KEY, []).map(cleanDeadline).filter(Boolean).slice(0, 500);
+
+  function saveDeadlines() {
+    try {
+      localStorage.setItem(DEADLINES_KEY, JSON.stringify(deadlines));
+    } catch (e) {
+      alert('⚠️ Хранилище браузера переполнено — дедлайны не сохранены');
+    }
+  }
+
   /* ===== Туториал ===== */
   function openTips() {
     document.getElementById('tipsOverlay').classList.add('open');
+    document.body.classList.add('locked');
   }
 
   function closeTips() {
     const dont = document.getElementById('tipsDontShow').checked;
     if (dont) localStorage.setItem('diary_tour_done', '1');
     document.getElementById('tipsOverlay').classList.remove('open');
+    refreshBodyLock();
   }
 
   if (!localStorage.getItem('diary_tour_done') && settings.tips) {
@@ -1768,28 +1922,31 @@
 
   applySettings();
 
-  /* ===== Разворот панели инструментов (ПК) ===== */
-  if (localStorage.getItem('diary_tools_expanded') === '1') {
-    document.getElementById('tools').classList.add('expanded');
-    document.getElementById('expandLbl').textContent = 'Свернуть';
-    document.querySelector('.expand-btn .ex-ic').textContent = '«';
-  }
-
-  function toggleExpand() {
+  /* ===== Разворот полосы инструментов (подписи у иконок) ===== */
+  function applyExpandState(expanded) {
     const tools = document.getElementById('tools');
-    const expanded = tools.classList.toggle('expanded');
-    localStorage.setItem('diary_tools_expanded', expanded ? '1' : '0');
+    tools.classList.toggle('expanded', expanded);
     document.getElementById('expandLbl').textContent = expanded ? 'Свернуть' : 'Развернуть';
     document.querySelector('.expand-btn .ex-ic').textContent = expanded ? '«' : '»';
   }
 
+  applyExpandState(localStorage.getItem('diary_tools_expanded') === '1');
+
+  function toggleExpand() {
+    const expanded = document.getElementById('tools').classList.contains('expanded');
+    const next = !expanded;
+    applyExpandState(next);
+    localStorage.setItem('diary_tools_expanded', next ? '1' : '0');
+  }
+
   /* ===== Окна инструментов ===== */
   const TOOL_TITLES = {
-    chart:    '📈 График среднего балла',
-    calendar: '📅 Календарь оценок и пропусков',
-    schedule: '🗓️ Моё расписание',
-    forecast: '🎯 Прогноз аттестации',
-    level:    '🏆 Мои уровни'
+    chart:     '📈 График среднего балла',
+    calendar:  '📅 Календарь оценок и пропусков',
+    schedule:  '🗓️ Моё расписание',
+    deadlines: '📓 Дедлайны и домашки',
+    forecast:  '🎯 Прогноз аттестации',
+    level:     '🏆 Мои уровни'
   };
 
   function openTool(tab, btn) {
@@ -1816,13 +1973,18 @@
 
   function renderToolBody(tab) {
     const body = document.getElementById('toolBody');
-    if (tab === 'chart')    body.innerHTML = chartHTML();
-    if (tab === 'calendar') body.innerHTML = calendarHTML();
-    if (tab === 'schedule') body.innerHTML = scheduleHTML();
-    if (tab === 'forecast') body.innerHTML = forecastHTML();
-    if (tab === 'level')    body.innerHTML = levelHTML();
+    /* Панель не улетает в начало при перерисовке */
+    withScroll(body, () => {
+      if (tab === 'chart')     body.innerHTML = chartHTML();
+      if (tab === 'calendar')  body.innerHTML = calendarHTML();
+      if (tab === 'schedule')  body.innerHTML = scheduleHTML();
+      if (tab === 'deadlines') body.innerHTML = deadlinesHTML();
+      if (tab === 'forecast')  body.innerHTML = forecastHTML();
+      if (tab === 'level')     body.innerHTML = levelHTML();
+    });
     if (tab === 'chart') drawChart();
     if (tab === 'schedule') setupSchedAutocomplete();
+    if (tab === 'deadlines') setupDlAutocomplete();
   }
 
   /* ===== Добавление оценки ===== */
@@ -1831,11 +1993,13 @@
     document.querySelectorAll('.gp-btn').forEach(b => b.classList.remove('selected'));
     document.getElementById('addErr').textContent = '';
     document.getElementById('addOverlay').classList.add('open');
+    document.body.classList.add('locked');
     setTimeout(() => subjectInput.focus(), 100);
   }
 
   function closeAdd() {
     document.getElementById('addOverlay').classList.remove('open');
+    refreshBodyLock();
     subjectInput.value = '';
     teacherInput.value = '';
   }
@@ -1910,7 +2074,7 @@
     function updateSel() {
       [...listEl.children].forEach((el, i) => el.classList.toggle('sel', i === sel));
       const el = listEl.children[sel];
-      if (el) el.scrollIntoView({ block: 'nearest' });
+      if (el) el.scrollIntoView({ block: 'nearest' }); // только внутри списка
     }
 
     function pick(o) {
@@ -1941,7 +2105,7 @@
 
       [...listEl.children].forEach(el => {
         el.onmousedown = e => { e.preventDefault(); pick(current[+el.dataset.i]); };
-        el.ontouchstart = e => { pick(current[+el.dataset.i]); };
+        el.ontouchstart = e => { e.preventDefault(); pick(current[+el.dataset.i]); };
       });
     }
 
@@ -1995,10 +2159,12 @@
     document.getElementById('dirSearch').value = '';
     document.getElementById('dirSearch').focus();
     renderDirectory();
+    document.body.classList.add('locked');
   }
 
   function closeDirectory() {
     document.getElementById('modalOverlay').classList.remove('open');
+    refreshBodyLock();
   }
 
   function setDirTab(tab) {
@@ -2012,37 +2178,40 @@
     const q = document.getElementById('dirSearch').value.trim().toLowerCase();
     const listEl = document.getElementById('dirList');
 
-    if (dirTab === 'teachers') {
-      const filtered = TEACHERS.filter(p =>
-        !q || p.t.toLowerCase().includes(q) || p.s.some(s => s.toLowerCase().includes(q))
-      );
+    /* Список справочника не сбрасывает свою прокрутку */
+    withScroll(listEl, () => {
+      if (dirTab === 'teachers') {
+        const filtered = TEACHERS.filter(p =>
+          !q || p.t.toLowerCase().includes(q) || p.s.some(s => s.toLowerCase().includes(q))
+        );
 
-      listEl.innerHTML = filtered.length
-        ? filtered.map(p => `
-            <div class="dir-teacher">
-              <span class="dir-name" data-t="${esc(p.t)}" onclick="pickTeacher(this.dataset.t)">${esc(p.t)}</span>
-              <div class="dir-chips">
-                ${p.s.map(s => `<span class="chip" data-s="${esc(s)}" data-t="${esc(p.t)}" onclick="pickSubject(this.dataset.s, this.dataset.t)">${esc(s)}</span>`).join('')}
-              </div>
-            </div>`).join('')
-        : '<div class="empty dir-empty">Ничего не найдено. Попробуйте другую букву.</div>';
+        listEl.innerHTML = filtered.length
+          ? filtered.map(p => `
+              <div class="dir-teacher">
+                <span class="dir-name" data-t="${esc(p.t)}" onclick="pickTeacher(this.dataset.t)">${esc(p.t)}</span>
+                <div class="dir-chips">
+                  ${p.s.map(s => `<span class="chip" data-s="${esc(s)}" data-t="${esc(p.t)}" onclick="pickSubject(this.dataset.s, this.dataset.t)">${esc(s)}</span>`).join('')}
+                </div>
+              </div>`).join('')
+          : '<div class="empty dir-empty">Ничего не найдено. Попробуйте другую букву.</div>';
 
-    } else {
-      const counts = {};
-      TEACHERS.forEach(p => p.s.forEach(s => counts[s] = (counts[s] || 0) + 1));
+      } else {
+        const counts = {};
+        TEACHERS.forEach(p => p.s.forEach(s => counts[s] = (counts[s] || 0) + 1));
 
-      const filtered = Object.keys(counts)
-        .filter(s => !q || s.toLowerCase().includes(q))
-        .sort((a, b) => a.localeCompare(b, 'ru'));
+        const filtered = Object.keys(counts)
+          .filter(s => !q || s.toLowerCase().includes(q))
+          .sort((a, b) => a.localeCompare(b, 'ru'));
 
-      listEl.innerHTML = filtered.length
-        ? filtered.map(s => `
-            <div class="dir-subject" data-s="${esc(s)}" onclick="pickSubject(this.dataset.s)">
-              <span>${esc(s)}</span>
-              <span class="ac-hint">преподавателей: ${counts[s]}</span>
-            </div>`).join('')
-        : '<div class="empty dir-empty">Ничего не найдено.</div>';
-    }
+        listEl.innerHTML = filtered.length
+          ? filtered.map(s => `
+              <div class="dir-subject" data-s="${esc(s)}" onclick="pickSubject(this.dataset.s)">
+                <span>${esc(s)}</span>
+                <span class="ac-hint">преподавателей: ${counts[s]}</span>
+              </div>`).join('')
+          : '<div class="empty dir-empty">Ничего не найдено.</div>';
+      }
+    });
   }
 
   function pickSubject(subject, teacher) {
@@ -2207,8 +2376,8 @@
   function scheduleHTML() {
     const today = new Date().getDay();
     const byDay = {};
-    schedule.forEach((l, i) => {
-      (byDay[l.day] = byDay[l.day] || []).push({ ...l, i });
+    schedule.forEach(l => {
+      (byDay[l.day] = byDay[l.day] || []).push(l);
     });
 
     let rows = '';
@@ -2245,7 +2414,7 @@
         <div class="f-row ac-wrap">
           <input type="text" id="schedTeacher" maxlength="60" placeholder="Преподаватель (необязательно)" autocomplete="off">
         </div>
-        <button class="btn-main" style="padding:10px;font-size:14px" onclick="addLesson()">Добавить пару</button>
+        <button class="btn-main" style="padding:12px;font-size:14px" onclick="addLesson()">Добавить пару</button>
       </div>`;
   }
 
@@ -2286,7 +2455,108 @@
     }
   }
 
-  /* ===== 4. Прогноз ===== */
+  /* ===== 4. Дедлайны: интерфейс ===== */
+  function dLeft(dateStr) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const due = new Date(dateStr + 'T00:00:00');
+    return Math.round((due - today) / 86400000);
+  }
+
+  function dLeftText(left) {
+    if (left < 0)  return 'Просрочено на ' + Math.abs(left) + ' ' + plural(Math.abs(left), 'день', 'дня', 'дней');
+    if (left === 0) return '⚠️ Сдать СЕГОДНЯ!';
+    if (left === 1) return 'Остался 1 день';
+    return 'Осталось ' + left + ' ' + plural(left, 'день', 'дня', 'дней');
+  }
+
+  function deadlinesHTML() {
+    const active = deadlines.filter(d => !d.done).sort((a, b) => a.date.localeCompare(b.date));
+    const done   = deadlines.filter(d => d.done).sort((a, b) => a.date.localeCompare(b.date));
+
+    const card = d => {
+      const left = dLeft(d.date);
+      const daysTotal = Math.max(1, Math.round((new Date(d.date) - new Date(d.created)) / 86400000));
+      const elapsed = Math.min(100, Math.max(0, Math.round((daysTotal - left) / daysTotal * 100)));
+
+      let cls = 'ok', color = '#1fa971';
+      if (left < 0)        { cls = 'past'; color = '#7b849c'; }
+      else if (left <= 2)  { cls = 'hot';  color = '#e04f5f'; }
+      else if (left <= 6)  { cls = 'warn'; color = '#f5a623'; }
+
+      return `
+        <div class="dl-row ${d.done ? 'done' : ''}">
+          <div class="dl-top">
+            <input type="checkbox" class="dl-check" ${d.done ? 'checked' : ''} data-id="${esc(d.id)}" onchange="toggleDeadline(this.dataset.id)">
+            <div style="flex:1;min-width:0">
+              <div class="dl-title">${esc(d.title)}</div>
+              ${d.subject ? `<div class="dl-subj">${esc(d.subject)}</div>` : ''}
+              <div class="dl-when ${cls}">📅 ${d.date.split('-').reverse().join('.')} · ${dLeftText(left)}</div>
+              <div class="dl-bar"><i style="width:${d.done ? 100 : elapsed}%;background:${color}"></i></div>
+            </div>
+            <button class="dl-del" data-id="${esc(d.id)}" onclick="delDeadline(this.dataset.id)">✕</button>
+          </div>
+        </div>`;
+    };
+
+    return `
+      ${active.length
+        ? '<div class="f-title" style="font-weight:800;font-size:13px;margin-bottom:8px">🔥 Что сдать</div>' + active.map(card).join('')
+        : '<div class="empty"><span class="big">📝</span>Горящих дедлайнов нет.<br>Либо всё сдано, либо пора добавить!</div>'}
+      ${done.length ? '<div class="f-title" style="font-weight:800;font-size:13px;margin:14px 0 8px">✅ Уже сдано (' + done.length + ')</div>' + done.map(card).join('') : ''}
+      <div class="sched-form">
+        <div class="f-title">➕ Добавить дедлайн</div>
+        <div class="f-row ac-wrap">
+          <input type="text" id="dlTitle" maxlength="120" placeholder="Что сдать? Например: Реферат по истории" autocomplete="off">
+        </div>
+        <div class="f-row f-two">
+          <div class="ac-wrap"><input type="text" id="dlSubject" maxlength="80" placeholder="Предмет" autocomplete="off"></div>
+          <input type="date" id="dlDate">
+        </div>
+        <button class="btn-main" style="padding:12px;font-size:14px" onclick="addDeadline()">Добавить</button>
+      </div>
+      <div class="dl-legend">Полоса заполняется по мере приближения срока: 🟢 спокойно → 🟠 скоро → 🔴 горит</div>`;
+  }
+
+  function addDeadline() {
+    const title = document.getElementById('dlTitle').value.trim().slice(0, 120);
+    const subject = document.getElementById('dlSubject').value.trim().slice(0, 80);
+    const date = document.getElementById('dlDate').value;
+    if (!title) { alert('Укажите, что сдать!'); return; }
+    if (!date || !DATE_RE.test(date)) { alert('Выберите дату сдачи!'); return; }
+    deadlines.push({ id: makeId(), title, subject, date, done: false, created: new Date().toISOString().slice(0, 10) });
+    saveDeadlines();
+    renderToolBody('deadlines');
+  }
+
+  function delDeadline(id) {
+    const i = deadlines.findIndex(d => d.id === id);
+    if (i !== -1) {
+      deadlines.splice(i, 1);
+      saveDeadlines();
+      renderToolBody('deadlines');
+    }
+  }
+
+  function toggleDeadline(id) {
+    const d = deadlines.find(x => x.id === id);
+    if (d) {
+      d.done = !d.done;
+      saveDeadlines();
+      renderToolBody('deadlines');
+    }
+  }
+
+  function setupDlAutocomplete() {
+    const s = document.getElementById('dlSubject');
+    if (s && !s._ac) {
+      s._ac = true;
+      setupAutocomplete(s, q => ALL_SUBJECTS
+        .filter(x => !q || x.toLowerCase().includes(q))
+        .map(x => ({ value: x })));
+    }
+  }
+
+  /* ===== 5. Прогноз ===== */
   function forecastHTML() {
     const subjects = [...new Set(grades.map(g => g.subject))].filter(s =>
       grades.some(g => g.subject === s && !isNaN(g.grade))
@@ -2335,7 +2605,7 @@
     return many;
   }
 
-  /* ===== 5. Уровни ===== */
+  /* ===== 6. Уровни ===== */
   const LEVELS = [
     { name: 'Студент-новичок',  emoji: '🌱' },
     { name: 'Учёный прилежный', emoji: '📗' },
@@ -2379,6 +2649,14 @@
     if (currentTool === 'chart') renderToolBody('chart');
   }
 
+  /* ===== Блокировка прокрутки только пока открыто окно ===== */
+  function refreshBodyLock() {
+    const anyOpen = document.querySelector(
+      '.add-overlay.open, .settings-overlay.open, .tips-overlay.open, .modal-overlay.open, #gameOverlay.open'
+    );
+    document.body.classList.toggle('locked', !!anyOpen);
+  }
+
   /* ===== Поделиться карточкой ===== */
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -2396,7 +2674,6 @@
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
 
-    // Фон
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#3a2a6d');
     bg.addColorStop(.6, '#7a4fb8');
@@ -2404,7 +2681,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Мягкие световые пятна
     let glow = ctx.createRadialGradient(120, 120, 10, 120, 120, 320);
     glow.addColorStop(0, 'rgba(255,197,61,.28)');
     glow.addColorStop(1, 'rgba(255,197,61,0)');
@@ -2418,7 +2694,6 @@
 
     ctx.textAlign = 'center';
 
-    // Шапка
     ctx.font = '110px sans-serif';
     ctx.fillText('🎒', W / 2, 185);
 
@@ -2430,7 +2705,6 @@
     ctx.font = 'bold 34px Manrope, Arial, sans-serif';
     ctx.fillText(settings.name ? 'Привет, ' + settings.name + '!' : 'Мои результаты', W / 2, 365);
 
-    // Средний балл
     const nums = grades.filter(g => !isNaN(g.grade)).map(g => Number(g.grade));
     const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length) : null;
 
@@ -2441,7 +2715,6 @@
     ctx.font = '600 34px Manrope, Arial, sans-serif';
     ctx.fillText(avg !== null ? 'средний балл' : 'оценок пока нет', W / 2, 650);
 
-    // Три плашки со статистикой
     const fives = grades.filter(g => g.grade === '5').length;
     const skips = grades.filter(g => g.grade === 'н').length;
     const boxes = [
@@ -2465,7 +2738,6 @@
       ctx.fillText(b.l, bx + bw / 2, by + 164);
     });
 
-    // Уровень
     const lvl = Math.min(LEVELS.length - 1, Math.floor(fives / 10));
     const cur = LEVELS[lvl], next = LEVELS[lvl + 1];
     const inLvl = fives - lvl * 10;
@@ -2481,7 +2753,6 @@
     ctx.font = 'bold 44px Manrope, Arial, sans-serif';
     ctx.fillText('Уровень: ' + cur.name, W / 2, 1105);
 
-    // Полоса прогресса
     const pbX = 140, pbW = W - 280, pbY = 1140, pbH = 26;
     ctx.fillStyle = 'rgba(255,255,255,.22)';
     rr(ctx, pbX, pbY, pbW, pbH, 13);
@@ -2503,7 +2774,6 @@
       W / 2, 1215
     );
 
-    // Подвал
     const d = new Date();
     ctx.fillStyle = 'rgba(255,255,255,.7)';
     ctx.font = '600 28px Manrope, Arial, sans-serif';
@@ -2517,12 +2787,10 @@
     renderShareCard().toBlob(async blob => {
       if (!blob) { alert('⚠️ Не удалось создать карточку'); return; }
       const file = new File([blob], 'dnevnik-kartochka.png', { type: 'image/png' });
-      // На телефоне — системное меню «Поделиться» (Telegram и т.д.)
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: 'Мой дневник' }); return; }
-        catch (e) { if (e.name === 'AbortError') return; /* отменил — тихо */ }
+        catch (e) { if (e.name === 'AbortError') return; }
       }
-      // На ПК — скачиваем PNG
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'dnevnik-kartochka.png';
@@ -2540,57 +2808,64 @@
       closeSettings();
       closeToolPanel();
       document.getElementById('tipsOverlay').classList.remove('open');
+      closeGame();
+      refreshBodyLock();
     }
   });
 
   /* ===== Рендер дневника ===== */
   function render() {
-    const subjects = [...new Set(grades.map(g => g.subject))];
+    const listEl = document.getElementById('list');
 
-    const filterSelect = document.getElementById('filterSelect');
-    const savedFilter = currentSubject;
-    filterSelect.innerHTML = '<option value="">📚 Все оценки</option>' +
-      subjects.map(s => `<option value="${esc(s)}" ${s === savedFilter ? 'selected' : ''}>${esc(s)} (${grades.filter(g => g.subject === s).length})</option>`).join('');
+    /* Прокрутка страницы возвращается на место после перерисовки */
+    withScroll(listEl, () => {
+      const subjects = [...new Set(grades.map(g => g.subject))];
 
-    document.getElementById('listTitle').innerHTML =
-      currentSubject ? `📖 ${esc(currentSubject)}` : '📚 Все оценки';
+      const filterSelect = document.getElementById('filterSelect');
+      const savedFilter = currentSubject;
+      filterSelect.innerHTML = '<option value="">📚 Все оценки</option>' +
+        subjects.map(s => `<option value="${esc(s)}" ${s === savedFilter ? 'selected' : ''}>${esc(s)} (${grades.filter(g => g.subject === s).length})</option>`).join('');
 
-    const list = document.getElementById('list');
-    const rows = currentSubject ? subjects.filter(s => s === currentSubject) : subjects;
+      document.getElementById('listTitle').innerHTML =
+        currentSubject ? `📖 ${esc(currentSubject)}` : '📚 Все оценки';
 
-    if (rows.length === 0) {
-      list.innerHTML = '<div class="empty"><span class="big">📭</span>Оценок пока нет.<br>Нажмите «＋ Добавить оценку» — и дневник оживёт!</div>';
-    } else {
-      list.innerHTML = rows.map(subject => {
-        const items = grades
-          .filter(g => g.subject === subject)
-          .sort((a, b) => a.date.localeCompare(b.date));
+      const rows = currentSubject ? subjects.filter(s => s === currentSubject) : subjects;
 
-        return `
-          <div class="row ${openRow === subject ? 'open' : ''}" data-subj="${esc(subject)}" onclick="toggleRow(this.dataset.subj)">
-            <div class="row-top">
-              <span class="row-name">${esc(subject)}</span>
-              <span class="row-avg">средний ${avgOf(items)}</span>
-            </div>
-            <div class="grades-line">
-              ${items.map(g => `<span class="grade g${g.grade}" title="${esc(g.date.split('-').reverse().join('.') + (g.teacher ? ' · ' + g.teacher : ''))}">${esc(g.grade)}</span>`).join('')}
-            </div>
-            <div class="details" onclick="event.stopPropagation()">
-              <table>
-                <tr><th>Дата</th><th>Оценка</th><th>Учитель</th><th></th></tr>
-                ${[...items].reverse().map(g => `
-                  <tr>
-                    <td>${esc(g.date.split('-').reverse().join('.'))}</td>
-                    <td><span class="grade g${g.grade}" style="min-width:28px;height:28px;font-size:13px">${esc(g.grade)}</span></td>
-                    <td>${esc(g.teacher || '—')}</td>
-                    <td><button class="delete-btn" data-id="${esc(g.id)}" onclick="deleteGrade(this.dataset.id)">✕ удалить</button></td>
-                  </tr>`).join('')}
-              </table>
-            </div>
-          </div>`;
-      }).join('');
-    }
+      if (rows.length === 0) {
+        listEl.innerHTML = '<div class="empty"><span class="big">📭</span>Оценок пока нет.<br>Нажмите «＋ Добавить оценку» — и дневник оживёт!</div>';
+      } else {
+        listEl.innerHTML = rows.map(subject => {
+          const items = grades
+            .filter(g => g.subject === subject)
+            .sort((a, b) => a.date.localeCompare(b.date));
 
+          return `
+            <div class="row ${openRow === subject ? 'open' : ''}" data-subj="${esc(subject)}" onclick="toggleRow(this.dataset.subj)">
+              <div class="row-top">
+                <span class="row-name">${esc(subject)}</span>
+                <span class="row-avg">средний ${avgOf(items)}</span>
+              </div>
+              <div class="grades-line">
+                ${items.map(g => `<span class="grade g${g.grade}" title="${esc(g.date.split('-').reverse().join('.') + (g.teacher ? ' · ' + g.teacher : ''))}">${esc(g.grade)}</span>`).join('')}
+              </div>
+              <div class="details" onclick="event.stopPropagation()">
+                <table>
+                  <tr><th>Дата</th><th>Оценка</th><th>Учитель</th><th></th></tr>
+                  ${[...items].reverse().map(g => `
+                    <tr>
+                      <td>${esc(g.date.split('-').reverse().join('.'))}</td>
+                      <td><span class="grade g${g.grade}" style="min-width:28px;height:28px;font-size:13px">${esc(g.grade)}</span></td>
+                      <td>${esc(g.teacher || '—')}</td>
+                      <td><button class="delete-btn" data-id="${esc(g.id)}" onclick="deleteGrade(this.dataset.id)">✕ удалить</button></td>
+                    </tr>`).join('')}
+                </table>
+              </div>
+            </div>`;
+        }).join('');
+      }
+    });
+
+    /* Обновление плиток статистики (id из части 1) */
     const scope = currentSubject ? grades.filter(g => g.subject === currentSubject) : grades;
 
     document.getElementById('avg').textContent = avgOf(scope);
@@ -2602,5 +2877,270 @@
   render();
 </script>
 
+<script>
+/* ===== ИГРА: Ученик против двоек ===== */
+const G_LEVELS = [
+  { twos: 1, goal: 5,  baseSpeed: 1.15 },
+  { twos: 2, goal: 7,  baseSpeed: 1.30 },
+  { twos: 3, goal: 10, baseSpeed: 1.45 }
+];
+const G_AVATARS = ['У', '😎', '🐱', '🐸', '🚀', '😀', '👻', '🐼'];
+const G_BASE_W = 600, G_BASE_H = 400;
+
+let gameOpen = false, gameAvatar = G_AVATARS[0], gScale = 1;
+let gameLevel = 1, gameScore = 0, gameTotal = 0, gameGoal = 5;
+let gameOver = false, levelDone = false;
+let enemies = [], fives = [];
+const gPlayer = { x: 280, y: 200, size: 30, speed: 4 };
+const gKeys = {};
+let touchTarget = null;
+const gPad = { up: 0, down: 0, left: 0, right: 0 };
+
+const gCv = document.getElementById('gameCanvas');
+const gCtx = gCv.getContext('2d');
+
+// Меню аватаров
+(function buildAvatarMenu() {
+  const box = document.getElementById('gameMenu');
+  G_AVATARS.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = 'gav' + (i === 0 ? ' sel' : '');
+    d.textContent = a;
+    d.onclick = () => {
+      gameAvatar = a;
+      box.querySelectorAll('.gav').forEach(el => el.classList.remove('sel'));
+      d.classList.add('sel');
+    };
+    box.appendChild(d);
+  });
+  const btn = document.createElement('button');
+  btn.className = 'btn-main';
+  btn.style.cssText = 'width:auto;padding:12px 34px;margin-top:10px';
+  btn.textContent = 'Играть!';
+  btn.onclick = () => {
+    document.getElementById('gameMenuWrap').style.display = 'none';
+    startGameLevel(1);
+  };
+  box.after(btn);
+})();
+
+// Кнопки на мобильных
+if ('ontouchstart' in window) {
+  document.getElementById('gamePad').style.display = 'flex';
+  document.getElementById('gameHintLine').textContent = 'Тяни палец по полю или жми кнопки.';
+  document.querySelectorAll('#gamePad button').forEach(b => {
+    const dir = b.dataset.dir;
+    const on  = e => { e.preventDefault(); gPad[dir] = 1; };
+    const off = e => { e.preventDefault(); gPad[dir] = 0; };
+    b.addEventListener('touchstart', on); b.addEventListener('touchend', off);
+    b.addEventListener('touchcancel', off);
+    b.addEventListener('mousedown', on);  b.addEventListener('mouseup', off);
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (!gameOpen) return;
+  gKeys[e.key] = true;
+  if (e.key === ' ' && gameOver) startGameLevel(gameLevel);
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => gKeys[e.key] = false);
+
+gCv.addEventListener('touchstart', e => {
+  if (gameOver) { startGameLevel(gameLevel); return; }
+  gameTouch(e);
+}, { passive: false });
+gCv.addEventListener('touchmove', gameTouch, { passive: false });
+gCv.addEventListener('touchend', () => touchTarget = null);
+
+function gameTouch(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (!t) { touchTarget = null; return; }
+  const r = gCv.getBoundingClientRect();
+  touchTarget = { x: (t.clientX - r.left) / gScale, y: (t.clientY - r.top) / gScale };
+}
+
+function openGame() {
+  gameOpen = true;
+  document.getElementById('gameOverlay').classList.add('open');
+  document.getElementById('gameMenuWrap').style.display = 'block';
+  document.body.classList.add('locked');
+  resizeGame();
+}
+function closeGame() {
+  gameOpen = false;
+  document.getElementById('gameOverlay').classList.remove('open');
+  refreshBodyLock();
+}
+
+function resizeGame() {
+  const maxW = Math.min(gCv.parentElement.clientWidth - 20, G_BASE_W);
+  const maxH = window.innerHeight * 0.6;
+  gScale = Math.min(maxW / G_BASE_W, maxH / G_BASE_H, 1.4);
+  gCv.width  = Math.round(G_BASE_W * gScale);
+  gCv.height = Math.round(G_BASE_H * gScale);
+  gCtx.setTransform(gScale, 0, 0, gScale, 0, 0);
+}
+window.addEventListener('resize', () => { if (gameOpen) resizeGame(); });
+
+function makeGEnemies(cfg) {
+  const corners = [[50,50],[550,350],[550,50],[50,350],[300,50],[300,350]];
+  const list = [];
+  for (let i = 0; i < cfg.twos; i++)
+    list.push({ x: corners[i][0], y: corners[i][1], speed: cfg.baseSpeed + i * 0.25 });
+  return list;
+}
+
+function startGameLevel(lv) {
+  const cfg = G_LEVELS[Math.min(lv, G_LEVELS.length) - 1];
+  gameLevel = lv; gameScore = 0; gameGoal = cfg.goal;
+  gameOver = false; levelDone = false;
+  gPlayer.x = 280; gPlayer.y = 200;
+  enemies = makeGEnemies(cfg);
+  fives = [];
+  gSpawnFive();
+}
+
+function gSpawnFive() {
+  let x, y, tries = 0;
+  do {
+    x = 20 + Math.random() * (G_BASE_W - 40);
+    y = 20 + Math.random() * (G_BASE_H - 40);
+    tries++;
+  } while (tries < 50 && (
+    Math.hypot(x - gPlayer.x, y - gPlayer.y) < 100 ||
+    enemies.some(e => Math.hypot(x - e.x, y - e.y) < 80)
+  ));
+  fives.push({ x, y });
+}
+
+function gameUpdate() {
+  if (!gameOpen || gameOver || levelDone) return;
+
+  let dx = 0, dy = 0;
+  if (gKeys['ArrowLeft'] || gKeys['a'] || gKeys['ф'] || gPad.left)  dx -= 1;
+  if (gKeys['ArrowRight']|| gKeys['d'] || gKeys['в'] || gPad.right) dx += 1;
+  if (gKeys['ArrowUp']   || gKeys['w'] || gKeys['ц'] || gPad.up)    dy -= 1;
+  if (gKeys['ArrowDown'] || gKeys['s'] || gKeys['ы'] || gPad.down)  dy += 1;
+  if (dx || dy) {
+    const n = Math.hypot(dx, dy);
+    gPlayer.x += (dx / n) * gPlayer.speed;
+    gPlayer.y += (dy / n) * gPlayer.speed;
+  }
+  if (touchTarget) {
+    const tx = touchTarget.x - gPlayer.x, ty = touchTarget.y - gPlayer.y;
+    const d = Math.hypot(tx, ty);
+    if (d > 4) {
+      gPlayer.x += (tx / d) * Math.min(gPlayer.speed, d);
+      gPlayer.y += (ty / d) * Math.min(gPlayer.speed, d);
+    }
+  }
+
+  gPlayer.x = Math.max(gPlayer.size/2, Math.min(G_BASE_W - gPlayer.size/2, gPlayer.x));
+  gPlayer.y = Math.max(gPlayer.size/2, Math.min(G_BASE_H - gPlayer.size/2, gPlayer.y));
+
+  for (const e of enemies) {
+    const vx = gPlayer.x - e.x, vy = gPlayer.y - e.y;
+    const dist = Math.hypot(vx, vy) || 1;
+    e.x += (vx / dist) * e.speed;
+    e.y += (vy / dist) * e.speed;
+    if (dist < gPlayer.size / 2 + 16) gameOver = true;
+  }
+
+  for (let i = fives.length - 1; i >= 0; i--) {
+    if (Math.hypot(gPlayer.x - fives[i].x, gPlayer.y - fives[i].y) < gPlayer.size / 2 + 12) {
+      fives.splice(i, 1);
+      gameScore++; gameTotal++;
+      if (gameScore >= gameGoal) {
+        levelDone = true;
+        setTimeout(() => {
+          if (gameLevel < G_LEVELS.length) startGameLevel(gameLevel + 1);
+          else showFinalGameWin();
+        }, 700);
+      } else gSpawnFive();
+    }
+  }
+}
+
+function showFinalGameWin() {
+  gameOver = false; levelDone = true;
+  gDrawOverlay('🏆 Победа!', 'Все уровни пройдены! Пятёрок собрано: ' + gameTotal,
+               'Тапни или кликни, чтобы сыграть заново', () => startGameLevel(1));
+}
+
+function gDrawOverlay(title, sub, hint, onRestart) {
+  gCtx.fillStyle = 'rgba(0,0,0,0.65)';
+  gCtx.fillRect(0, 0, G_BASE_W, G_BASE_H);
+  gCtx.fillStyle = '#fff';
+  gCtx.font = 'bold 32px Manrope, Arial';
+  gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+  gCtx.fillText(title, G_BASE_W/2, G_BASE_H/2 - 30);
+  gCtx.font = '18px Manrope, Arial';
+  gCtx.fillText(sub, G_BASE_W/2, G_BASE_H/2 + 4);
+  gCtx.fillStyle = '#ffc53d';
+  gCtx.font = '15px Manrope, Arial';
+  gCtx.fillText(hint, G_BASE_W/2, G_BASE_H/2 + 32);
+  gCv._restart = onRestart || (() => startGameLevel(gameLevel));
+}
+
+function gameDraw() {
+  if (!gameOpen) return;
+  gCtx.clearRect(0, 0, G_BASE_W, G_BASE_H);
+
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#8b5cf6';
+  gCtx.strokeStyle = '#bcd4ea';
+  gCtx.lineWidth = 1;
+  for (let x = 0; x <= G_BASE_W; x += 40) { gCtx.beginPath(); gCtx.moveTo(x, 0); gCtx.lineTo(x, G_BASE_H); gCtx.stroke(); }
+  for (let y = 0; y <= G_BASE_H; y += 40) { gCtx.beginPath(); gCtx.moveTo(0, y); gCtx.lineTo(G_BASE_W, y); gCtx.stroke(); }
+  gCtx.strokeStyle = '#e88';
+  gCtx.beginPath(); gCtx.moveTo(60, 0); gCtx.lineTo(60, G_BASE_H); gCtx.stroke();
+
+  gCtx.fillStyle = accent;
+  gCtx.beginPath(); gCtx.arc(gPlayer.x, gPlayer.y, gPlayer.size/2, 0, Math.PI*2); gCtx.fill();
+  gCtx.fillStyle = '#fff';
+  gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+  gCtx.font = gameAvatar.length > 1 ? '22px Arial' : '16px Arial';
+  gCtx.fillText(gameAvatar, gPlayer.x, gPlayer.y);
+
+  for (const e of enemies) {
+    gCtx.fillStyle = '#c0392b';
+    gCtx.beginPath(); gCtx.arc(e.x, e.y, 16, 0, Math.PI*2); gCtx.fill();
+    gCtx.fillStyle = '#fff';
+    gCtx.font = 'bold 18px Arial';
+    gCtx.fillText('2', e.x, e.y);
+  }
+
+  for (const f of fives) {
+    gCtx.fillStyle = '#1fa971';
+    gCtx.beginPath(); gCtx.arc(f.x, f.y, 14, 0, Math.PI*2); gCtx.fill();
+    gCtx.fillStyle = '#fff';
+    gCtx.font = 'bold 16px Arial';
+    gCtx.fillText('5', f.x, f.y);
+  }
+
+  gCtx.fillStyle = '#333';
+  gCtx.font = 'bold 18px Manrope, Arial'; gCtx.textAlign = 'left'; gCtx.textBaseline = 'top';
+  gCtx.fillText('Уровень ' + gameLevel + '   Пятёрки: ' + gameScore + '/' + gameGoal +
+                '   Всего: ' + gameTotal, 10, 8);
+
+  if (gameOver) {
+    gDrawOverlay('Двойка догнала!', 'Уровень ' + gameLevel + '. Всего пятёрок: ' + gameTotal,
+                 'ПРОБЕЛ или тап — уровень заново');
+  }
+}
+
+gCv.addEventListener('click', () => {
+  if (gCv._restart) { const f = gCv._restart; gCv._restart = null; f(); }
+});
+
+(function gameLoop() {
+  gameUpdate();
+  gameDraw();
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+
 </body>
 </html>
+
