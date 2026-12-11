@@ -1309,6 +1309,22 @@
     justify-content: space-between;
     gap: 8px;
   }
+
+  /* ===== Игры: хаб, крестики-нолики, Блокбаст ===== */
+  .hub-card { background: var(--inputbg); border: 1px solid var(--inputborder); border-radius: 16px; padding: 14px; margin: 10px 0; }
+  .hub-card h4 { font-size: 15px; margin-bottom: 4px; }
+  .hub-card p { color: var(--soft); font-size: 13px; margin: 4px 0 10px; }
+  .hub-play { display: block; width: 100%; padding: 12px; border: none; border-radius: 14px; background: var(--accent); color: #fff; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .hub-play.gray { background: #5a4d8f; }
+  .hub-rec { font-size: 13px; color: var(--soft); }
+  .xo-bar { display: flex; gap: 16px; justify-content: center; font-size: 14px; color: var(--soft); margin: 6px 0 10px; flex-wrap: wrap; }
+  .xo-bar b { color: var(--ink); }
+  .xo-grid { display: grid; grid-template-columns: repeat(3, minmax(70px, 86px)); gap: 8px; justify-content: center; margin: 12px 0; }
+  .xo-cell { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--inputborder); background: var(--inputbg); color: var(--ink); font-size: 30px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+  .xo-msg { display: none; text-align: center; font-weight: 800; font-size: 18px; padding: 8px 0; }
+  .xo-msg.show { display: block; }
+  #gameCanvas, #bbCanvas { touch-action: none; -webkit-user-select: none; user-select: none; }
+  #bbCanvas { display: block; margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -1323,7 +1339,7 @@
     <button class="tool-btn" data-tab="deadlines" title="Дедлайны: что сдать и когда" onclick="openTool('deadlines', this)"><span class="em">📓</span><span class="lbl">Дедлайны</span></button>
     <button class="tool-btn" data-tab="forecast" title="Прогноз: сколько пятёрок нужно для «5»" onclick="openTool('forecast', this)"><span class="em">🎯</span><span class="lbl">Прогноз</span></button>
     <button class="tool-btn" data-tab="level" title="Уровни: прокачка за пятёрки" onclick="openTool('level', this)"><span class="em">🏆</span><span class="lbl">Уровни</span></button>
-    <button class="tool-btn" title="Игра: убеги от двоек и собери пятёрки" onclick="openGame()"><span class="em">🎮</span><span class="lbl">Игра</span></button>
+    <button class="tool-btn" title="Игра: убеги от двоек и собери пятёрки" onclick="openHub()"><span class="em">🎮</span><span class="lbl">Игра</span></button>
     <button class="tool-btn" title="Переключить тёмную/светлую тему" onclick="toggleTheme()"><span class="em" id="themeIcon">🌙</span><span class="lbl" id="themeLbl">Тёмная тема</span></button>
     <button class="tool-btn" title="Настройки: имя, цвета, анимации" onclick="openSettings()"><span class="em">⚙️</span><span class="lbl">Настройки</span></button>
     <button class="tool-btn" title="Подсказки и обучение: как всё работает" id="tipsBtn" onclick="openTips()"><span class="em">❓</span><span class="lbl">Как пользоваться</span></button>
@@ -1543,6 +1559,70 @@
     <div class="game-hint" id="gameHintLine">Стрелки или WASD. На телефоне — тяни палец по полю.</div>
   </div>
 </div>
+<!-- ===== Игры: хаб выбора ===== -->
+<div class="add-overlay" id="hubOverlay" onclick="if (event.target === this) closeHub()">
+  <div class="add-modal">
+    <div class="add-head">
+      <h3>🎮 Игры</h3>
+      <button class="add-close" onclick="closeHub()">✕</button>
+    </div>
+    <div class="hub-card">
+      <h4>🏃 Ученик против двоек</h4>
+      <p>Собери все пятёрки уровня, не попавшись двойкам! 10 уровней сложности.</p>
+      <button class="hub-play" onclick="closeHub();openGame()">Играть</button>
+    </div>
+    <div class="hub-card">
+      <h4>❌⭕ Крестики-нолики</h4>
+      <p>Ты играешь крестиками. Победи двойку 🤖!</p>
+      <button class="hub-play" onclick="closeHub();openXO()">Играть</button>
+    </div>
+    <div class="hub-card">
+      <h4>🧱 Блокбаст</h4>
+      <p>Ставь фигуры на поле 8×8 и сжигай линии. Каждая фигура на месте навсегда — планируй вперёд!</p>
+      <button class="hub-play" onclick="closeHub();openBB()">Играть</button>
+      <div style="margin-top:8px"><span class="hub-rec">Рекорд: <b id="bbHubRec">0</b></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Крестики-нолики ===== -->
+<div class="add-overlay" id="xoOverlay" onclick="if (event.target === this) closeXO()">
+  <div class="add-modal">
+    <div class="add-head">
+      <h3>❌⭕ Крестики-нолики</h3>
+      <button class="add-close" onclick="closeXO()">✕</button>
+    </div>
+    <div class="xo-bar">
+      <span>Ты: <b id="xoX">0</b></span>
+      <span>Ничьи: <b id="xoD">0</b></span>
+      <span>Двойка 🤖: <b id="xoO">0</b></span>
+    </div>
+    <div class="xo-grid" id="xoBoard"></div>
+    <div style="display:flex;gap:8px">
+      <button class="hub-play" onclick="xoNew()">↻ Новая партия</button>
+      <button class="hub-play gray" onclick="xoReset()">Сброс счёта</button>
+    </div>
+    <div class="xo-msg" id="xoMsg"></div>
+  </div>
+</div>
+
+<!-- ===== Блокбаст ===== -->
+<div class="add-overlay" id="bbOverlay" onclick="if (event.target === this) closeBB()">
+  <div class="add-modal">
+    <div class="add-head">
+      <h3>🧱 Блокбаст</h3>
+      <button class="add-close" onclick="closeBB()">✕</button>
+    </div>
+    <div class="xo-bar">
+      <span>Очки: <b id="bbScore">0</b></span>
+      <span>Рекорд: <b id="bbBest">0</b></span>
+    </div>
+    <canvas id="bbCanvas" width="360" height="440"></canvas>
+    <div class="game-hint">Перетаскивай фигуры пальцем или мышкой. Заполнил ряд или столбец — он сгорает.</div>
+    <div class="xo-msg" id="bbMsg"></div>
+  </div>
+</div>
+
 <!-- ===== Вход и регистрация ===== -->
 <div class="add-overlay" id="authOverlay" onclick="if (event.target === this) closeAuth()">
   <div class="add-modal">
@@ -2952,9 +3032,16 @@
 <script>
 /* ===== ИГРА: Ученик против двоек ===== */
 const G_LEVELS = [
-  { twos: 1, goal: 5,  baseSpeed: 1.15 },
-  { twos: 2, goal: 7,  baseSpeed: 1.30 },
-  { twos: 3, goal: 10, baseSpeed: 1.45 }
+  { twos: 1, goal: 5,  baseSpeed: 1.00 },
+  { twos: 2, goal: 7,  baseSpeed: 1.10 },
+  { twos: 3, goal: 10, baseSpeed: 1.20 },
+  { twos: 3, goal: 12, baseSpeed: 1.30 },
+  { twos: 4, goal: 14, baseSpeed: 1.40 },
+  { twos: 5, goal: 16, baseSpeed: 1.50 },
+  { twos: 5, goal: 18, baseSpeed: 1.55 },
+  { twos: 6, goal: 20, baseSpeed: 1.60 },
+  { twos: 7, goal: 24, baseSpeed: 1.70 },
+  { twos: 8, goal: 28, baseSpeed: 1.80 }
 ];
 const G_AVATARS = ['У', '😎', '🐱', '🐸', '🚀', '😀', '👻', '🐼'];
 const G_BASE_W = 600, G_BASE_H = 400;
@@ -3057,10 +3144,10 @@ function resizeGame() {
 window.addEventListener('resize', () => { if (gameOpen) resizeGame(); });
 
 function makeGEnemies(cfg) {
-  const corners = [[50,50],[550,350],[550,50],[50,350],[300,50],[300,350]];
+  const corners = [[50,50],[550,350],[550,50],[50,350],[300,50],[300,350],[150,200],[450,200]];
   const list = [];
   for (let i = 0; i < cfg.twos; i++)
-    list.push({ x: corners[i][0], y: corners[i][1], speed: cfg.baseSpeed + i * 0.25 });
+    list.push({ x: corners[i][0], y: corners[i][1], speed: cfg.baseSpeed + i * 0.12 });
   return list;
 }
 
@@ -3377,6 +3464,335 @@ async function sbPing() {
 }
 sbPing();
 setInterval(sbPing, 4 * 60 * 1000);
+</script>
+
+
+<script>
+/* ===== Хаб игр ===== */
+function openHub() {
+  document.getElementById('hubOverlay').classList.add('open');
+  document.body.classList.add('locked');
+  bbUpdate();
+}
+function closeHub() {
+  document.getElementById('hubOverlay').classList.remove('open');
+  refreshBodyLock();
+}
+
+/* ===== Крестики-нолики: у двойки шанс зевка 30% → игрок побеждает ~30% партий ===== */
+const XO_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const XO_MISS = 0.30;
+let xoB = [], xoOver = false;
+
+function openXO() {
+  document.getElementById('xoOverlay').classList.add('open');
+  document.body.classList.add('locked');
+  xoInit();
+}
+function closeXO() {
+  document.getElementById('xoOverlay').classList.remove('open');
+  refreshBodyLock();
+}
+function xoInit() {
+  const b = document.getElementById('xoBoard');
+  if (!b.dataset.built) {
+    b.dataset.built = '1';
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement('button');
+      c.className = 'xo-cell';
+      c.onclick = () => xoTap(i);
+      b.appendChild(c);
+    }
+  }
+  xoNew();
+  xoScore();
+}
+function xoNew() {
+  xoB = Array(9).fill('');
+  xoOver = false;
+  document.getElementById('xoMsg').classList.remove('show');
+  xoRender();
+}
+function xoWinner(b) {
+  for (const [a, c, d] of XO_WINS)
+    if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return b.every(v => v) ? '-' : null;
+}
+function xoLine(b, m) {
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    const t = b.slice(); t[i] = m;
+    if (xoWinner(t) === m) return i;
+  }
+  return null;
+}
+function xoTap(i) {
+  if (xoOver || xoB[i]) return;
+  xoB[i] = 'X';
+  xoRender();
+  let w = xoWinner(xoB);
+  if (w !== null) return xoEnd(w);
+  xoBot();
+  w = xoWinner(xoB);
+  if (w !== null) xoEnd(w);
+}
+function xoBot() {
+  const emp = xoB.map((v, i) => v ? null : i).filter(v => v !== null);
+  /* зевок: в 30% партий двойка ходит наугад */
+  if (Math.random() < XO_MISS) {
+    xoB[emp[Math.floor(Math.random() * emp.length)]] = 'O';
+    xoRender();
+    return;
+  }
+  let mv = xoLine(xoB, 'O');          /* выиграть */
+  if (mv === null) mv = xoLine(xoB, 'X'); /* заблокировать */
+  if (mv === null && !xoB[4]) mv = 4;     /* центр */
+  if (mv === null) {
+    const cs = [0, 2, 6, 8].filter(i => !xoB[i]);
+    if (cs.length) mv = cs[Math.floor(Math.random() * cs.length)];
+  }
+  if (mv === null) mv = emp[Math.floor(Math.random() * emp.length)];
+  xoB[mv] = 'O';
+  xoRender();
+}
+function xoEnd(w) {
+  xoOver = true;
+  const s = JSON.parse(localStorage.getItem('xo_score') || '{"x":0,"d":0,"o":0}');
+  if (w === 'X') s.x++; else if (w === 'O') s.o++; else s.d++;
+  localStorage.setItem('xo_score', JSON.stringify(s));
+  xoScore();
+  const m = document.getElementById('xoMsg');
+  m.textContent = w === 'X' ? '🎉 Победа!' : w === 'O' ? '💀 Двойка выиграла' : '🤝 Ничья';
+  m.classList.add('show');
+}
+function xoScore() {
+  const s = JSON.parse(localStorage.getItem('xo_score') || '{"x":0,"d":0,"o":0}');
+  document.getElementById('xoX').textContent = s.x;
+  document.getElementById('xoD').textContent = s.d;
+  document.getElementById('xoO').textContent = s.o;
+}
+function xoReset() {
+  localStorage.removeItem('xo_score');
+  xoScore();
+}
+function xoRender() {
+  document.querySelectorAll('#xoBoard .xo-cell').forEach((c, i) => {
+    c.textContent = xoB[i] === 'X' ? '✕' : xoB[i] === 'O' ? '⭕' : '';
+  });
+}
+
+/* ===== Блокбаст ===== */
+const BB_SHAPES = [
+  [[1]],[[1,1]],[[1],[1]],[[1,1],[1,1]],
+  [[1,1,1]],[[1],[1],[1]],
+  [[1,1],[1,0]],[[1,1],[0,1]],[[1,0],[1,1]],[[0,1],[1,1]],
+  [[1,1,1],[1,0,0]],[[1,1,1],[0,0,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],
+  [[1,1],[0,1],[0,1]],[[1,1],[1,0],[1,0]],
+  [[1,1,1],[0,1,0]],[[1],[1,1]],[[1,1],[0,1]],[[0,1,0],[1,1,1]]
+];
+const BB_COLORS = ['#8b5cf6','#10b981','#ffc53d','#ec4899','#3b82f6','#f97316'];
+const BB = { cv: null, ctx: null, grid: [], score: 0, hand: [], drag: null, open: false };
+
+function bbNewPieces() {
+  return [0, 1, 2].map(() => ({
+    shape: BB_SHAPES[Math.floor(Math.random() * BB_SHAPES.length)],
+    color: BB_COLORS[Math.floor(Math.random() * BB_COLORS.length)]
+  }));
+}
+function bbReset() {
+  BB.grid = Array.from({ length: 8 }, () => Array(8).fill(null));
+  BB.score = 0;
+  BB.hand = bbNewPieces();
+  BB.drag = null;
+  document.getElementById('bbMsg').classList.remove('show');
+  bbUpdate();
+}
+function openBB() {
+  BB.open = true;
+  document.getElementById('bbOverlay').classList.add('open');
+  document.body.classList.add('locked');
+  BB.cv = document.getElementById('bbCanvas');
+  BB.ctx = BB.cv.getContext('2d');
+  if (!BB.grid.length) bbReset();
+  bbResize();
+  bbDraw();
+}
+function closeBB() {
+  BB.open = false;
+  document.getElementById('bbOverlay').classList.remove('open');
+  refreshBodyLock();
+}
+function bbResize() {
+  /* телефон: канвас ужинается под экран, координаты пересчитываются по факту */
+  const w = Math.min(BB.cv.parentElement.clientWidth - 16, 340);
+  BB.cv.style.width = w + 'px';
+  BB.cv.style.height = Math.round(w * 440 / 360) + 'px';
+}
+window.addEventListener('resize', () => { if (BB.open) bbResize(); });
+
+function bbCanPlace(s, px, py) {
+  for (let y = 0; y < s.length; y++)
+    for (let x = 0; x < s[y].length; x++) {
+      if (!s[y][x]) continue;
+      const gx = px + x, gy = py + y;
+      if (gx < 0 || gx > 7 || gy < 0 || gy > 7 || BB.grid[gy][gx]) return false;
+    }
+  return true;
+}
+function bbCanAnywhere(s) {
+  for (let y = 0; y <= 8 - s.length; y++)
+    for (let x = 0; x <= 8 - s[0].length; x++)
+      if (bbCanPlace(s, x, y)) return true;
+  return false;
+}
+function bbPlace(p, px, py) {
+  for (let y = 0; y < p.shape.length; y++)
+    for (let x = 0; x < p.shape[y].length; x++)
+      if (p.shape[y][x]) BB.grid[py + y][px + x] = p.color;
+}
+function bbClear() {
+  const rows = [], cols = [];
+  for (let y = 0; y < 8; y++) if (BB.grid[y].every(c => c)) rows.push(y);
+  for (let x = 0; x < 8; x++) if (BB.grid.every(r => r[x])) cols.push(x);
+  const n = rows.length + cols.length;
+  if (!n) return 0;
+  rows.forEach(y => BB.grid[y].fill(null));
+  cols.forEach(x => BB.grid.forEach(r => r[x] = null));
+  return [0, 10, 40, 90, 160, 250][Math.min(n, 5)];
+}
+function bbUpdate() {
+  const sc = document.getElementById('bbScore');
+  if (sc) sc.textContent = BB.score;
+  const best = Math.max(BB.score, +(localStorage.getItem('bb_best') || 0));
+  localStorage.setItem('bb_best', best);
+  const b1 = document.getElementById('bbBest');
+  if (b1) b1.textContent = best;
+  const hub = document.getElementById('bbHubRec');
+  if (hub) hub.textContent = best;
+}
+function bbOver() {
+  const m = document.getElementById('bbMsg');
+  m.innerHTML = '<div>💀 Игра окончена — очки: ' + BB.score + '</div>' +
+    '<button class="hub-play" style="width:auto;padding:10px 26px;margin:8px auto 0" onclick="bbRestart()">Ещё раз</button>';
+  m.classList.add('show');
+}
+function bbRestart() {
+  /* очки сбрасываются на 0 для новой игры, рекорд остаётся лучшим */
+  bbReset();
+  bbDraw();
+}
+
+(function bindBBPointer() {
+  const cv = document.getElementById('bbCanvas');
+  let pid = null;
+  const bbPos = e => {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * 360 / r.width, y: (e.clientY - r.top) * 360 / r.width };
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (BB.drag || !BB.open) return;
+    pid = e.pointerId;
+    try { cv.setPointerCapture(pid); } catch (_) {}
+    const p = bbPos(e);
+    const handY = 8 * 44 + 12;
+    const idx = Math.floor((p.x - 8) / 118);
+    if (idx >= 0 && idx < 3 && p.y > handY - 8 && BB.hand[idx]) {
+      BB.drag = { idx, piece: BB.hand[idx], x: p.x, y: p.y };
+      bbDraw();
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!BB.drag || e.pointerId !== pid) return;
+    const p = bbPos(e);
+    BB.drag.x = p.x; BB.drag.y = p.y;
+    bbDraw();
+  });
+  cv.addEventListener('pointerup', e => {
+    if (!BB.drag || e.pointerId !== pid) return;
+    const p = bbPos(e);
+    const d = BB.drag;
+    BB.drag = null;
+    const lift = matchMedia('(pointer:coarse)').matches ? 40 : 0;
+    const cx = p.x, cy = p.y - lift;
+    const w = d.piece.shape[0].length * 44, h = d.piece.shape.length * 44;
+    const gx = Math.round((cx - w / 2) / 44), gy = Math.round((cy - h / 2) / 44);
+    if (bbCanPlace(d.piece.shape, gx, gy)) {
+      bbPlace(d.piece, gx, gy);
+      BB.hand[d.idx] = null;
+      if (BB.hand.every(x => !x)) BB.hand = bbNewPieces();
+      const bonus = bbClear();
+      if (bonus) BB.score += bonus;
+      bbUpdate();
+      if (!BB.hand.some(x => x && bbCanAnywhere(x.shape))) {
+        bbUpdate();
+        bbOver();
+      }
+    }
+    bbDraw();
+  });
+})();
+
+function bbRR(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function bbPiece(ctx, shape, color, x, y, s) {
+  ctx.fillStyle = color;
+  for (let yy = 0; yy < shape.length; yy++)
+    for (let xx = 0; xx < shape[yy].length; xx++)
+      if (shape[yy][xx]) { bbRR(ctx, x + xx * s, y + yy * s, s - 2, s - 2, 4); ctx.fill(); }
+}
+function bbDraw() {
+  const ctx = BB.ctx;
+  if (!ctx) return;
+  const cell = 44;
+  ctx.clearRect(0, 0, 360, 440);
+  ctx.fillStyle = 'rgba(255,255,255,.06)';
+  bbRR(ctx, 2, 2, 356, 8 * cell + 8, 12); ctx.fill();
+  for (let y = 0; y < 8; y++)
+    for (let x = 0; x < 8; x++) {
+      const px = 6 + x * cell, py = 6 + y * cell;
+      ctx.fillStyle = 'rgba(0,0,0,.12)';
+      bbRR(ctx, px + 2, py + 2, cell - 4, cell - 4, 6); ctx.fill();
+      if (BB.grid[y] && BB.grid[y][x]) {
+        ctx.fillStyle = BB.grid[y][x];
+        bbRR(ctx, px + 2, py + 2, cell - 4, cell - 4, 6); ctx.fill();
+      }
+    }
+  if (BB.hand && !document.getElementById('bbMsg').classList.contains('show'))
+    BB.hand.forEach((p, i) => {
+      if (!p) return;
+      const bx = 10 + i * 118, by = 8 * cell + 16;
+      ctx.fillStyle = 'rgba(255,255,255,.10)';
+      bbRR(ctx, bx - 2, by - 4, 110, 64, 10); ctx.fill();
+      bbPiece(ctx, p.shape, p.color,
+        bx + (110 - p.shape[0].length * 16) / 2,
+        by + (56 - p.shape.length * 16) / 2, 16);
+    });
+  if (BB.drag) {
+    const d = BB.drag;
+    const w = d.piece.shape[0].length * cell, h = d.piece.shape.length * cell;
+    const lift = matchMedia('(pointer:coarse)').matches ? 40 : 0;
+    const cx = d.x, cy = d.y - lift;
+    const gx = Math.round((cx - w / 2) / cell), gy = Math.round((cy - h / 2) / cell);
+    const ok = bbCanPlace(d.piece.shape, gx, gy);
+    for (let yy = 0; yy < d.piece.shape.length; yy++)
+      for (let xx = 0; xx < d.piece.shape[yy].length; xx++) {
+        if (!d.piece.shape[yy][xx]) continue;
+        const tgx = gx + xx, tgy = gy + yy;
+        if (tgx >= 0 && tgx < 8 && tgy >= 0 && tgy < 8 && !BB.grid[tgy][tgx]) {
+          ctx.fillStyle = ok ? 'rgba(16,185,129,.35)' : 'rgba(236,72,153,.35)';
+          bbRR(ctx, 6 + tgx * cell + 2, 6 + tgy * cell + 2, cell - 4, cell - 4, 6); ctx.fill();
+        }
+      }
+    ctx.globalAlpha = .9;
+    bbPiece(ctx, d.piece.shape, d.piece.color, cx - w / 2, cy - h / 2, cell);
+    ctx.globalAlpha = 1;
+  }
+}
+bbUpdate();
 </script>
 
 </body>
