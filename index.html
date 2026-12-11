@@ -1291,6 +1291,24 @@
   }
   .dl-del:hover { opacity: 1; }
   .dl-legend { font-size: 11px; color: var(--soft); margin-top: 10px; text-align: center; }
+
+  /* --- Расписание от бота --- */
+  .bot-sched {
+    border: 1.5px solid var(--main);
+    border-radius: 14px;
+    padding: 10px 8px 6px;
+    margin: 0 0 14px;
+    background: color-mix(in srgb, var(--main) 6%, transparent);
+  }
+  .bs-head {
+    font-weight: 700;
+    font-size: 14px;
+    padding: 2px 6px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
 </style>
 </head>
 <body>
@@ -1309,6 +1327,7 @@
     <button class="tool-btn" title="Переключить тёмную/светлую тему" onclick="toggleTheme()"><span class="em" id="themeIcon">🌙</span><span class="lbl" id="themeLbl">Тёмная тема</span></button>
     <button class="tool-btn" title="Настройки: имя, цвета, анимации" onclick="openSettings()"><span class="em">⚙️</span><span class="lbl">Настройки</span></button>
     <button class="tool-btn" title="Подсказки и обучение: как всё работает" id="tipsBtn" onclick="openTips()"><span class="em">❓</span><span class="lbl">Как пользоваться</span></button>
+    <button class="tool-btn" id="authBtn" title="Вход и регистрация: свои оценки с любого устройства" onclick="openAuth()"><span class="em" id="authIcon">👤</span><span class="lbl" id="authLbl">Вход</span></button>
     <button class="expand-btn" id="expandBtn" title="Показать/скрыть названия иконок" onclick="toggleExpand()">
       <span class="ex-ic">»</span><span class="ex-lbl" id="expandLbl">Свернуть</span>
     </button>
@@ -1524,12 +1543,64 @@
     <div class="game-hint" id="gameHintLine">Стрелки или WASD. На телефоне — тяни палец по полю.</div>
   </div>
 </div>
+<!-- ===== Вход и регистрация ===== -->
+<div class="add-overlay" id="authOverlay" onclick="if (event.target === this) closeAuth()">
+  <div class="add-modal">
+    <div class="add-head">
+      <h3>👤 Вход в дневник</h3>
+      <button class="add-close" onclick="closeAuth()">✕</button>
+    </div>
+
+    <div class="f-row">
+      <label class="add-label">Почта</label>
+      <input type="email" id="authEmail" maxlength="120" placeholder="you@mail.ru" autocomplete="email">
+    </div>
+
+    <div class="f-row">
+      <label class="add-label">Пароль</label>
+      <input type="password" id="authPass" maxlength="60" placeholder="минимум 6 символов" autocomplete="current-password">
+    </div>
+
+    <button class="btn-main" onclick="doRegister()">✨ Зарегистрироваться</button>
+    <button class="btn-main" style="margin-top:10px;opacity:.85" onclick="doLogin()">→ Войти</button>
+    <button class="btn-main" style="margin-top:10px;background:var(--inputbg);color:var(--ink);box-shadow:none" id="logoutBtn" onclick="doLogout()" hidden>Выйти из аккаунта</button>
+    <div class="err" id="authErr"></div>
+    <div style="font-size:11.5px;color:var(--soft);text-align:center;margin-top:6px">Аккаунт нужен, чтобы оценки хранились у вас, а не только в этом браузере</div>
+  </div>
+</div>
+
 
 <footer>
   <div class="line"></div>
   Разработчики бота и сайта Фокси &amp; Ковычка<br>
   <a href="https://t.me/rasp_chpoubot" target="_blank" rel="noopener">@rasp_chpoubot</a> · поддержка: <a href="https://t.me/chpoutumkeup" target="_blank" rel="noopener">@chpoutumkeup</a>
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  /* ===== Привязка данных к аккаунту =====
+     Если пользователь вошёл, ключи дневника (оценки, расписание, настройки)
+     прозрачно перенаправляются на персональные ключи вида имя__ид_аккаунта.
+     Этот блок обязан идти ДО основного скрипта. */
+  (function () {
+    var ACC = null;
+    try { ACC = localStorage.getItem('tkeup_active_user'); } catch (e) {}
+    if (!ACC) return;
+    var PER_USER = { diary_grades: 1, diary_schedule: 1, diary_settings: 1 };
+    var oGet = localStorage.getItem.bind(localStorage);
+    var oSet = localStorage.setItem.bind(localStorage);
+    var oDel = localStorage.removeItem.bind(localStorage);
+    // первый вход в аккаунт: забираем текущие данные браузера в аккаунт
+    for (var k in PER_USER) {
+      if (oGet(k + '__' + ACC) === null && oGet(k) !== null) {
+        oSet(k + '__' + ACC, oGet(k));
+      }
+    }
+    localStorage.getItem = function (key) { return oGet(PER_USER[key] ? key + '__' + ACC : key); };
+    localStorage.setItem = function (key, val) { return oSet(PER_USER[key] ? key + '__' + ACC : key, val); };
+    localStorage.removeItem = function (key) { return oDel(PER_USER[key] ? key + '__' + ACC : key); };
+  })();
+</script>
+
 <script>
   /* ===== База преподавателей ТюмКЭУП ===== */
   const TEACHERS = [
@@ -2397,6 +2468,7 @@
     }
 
     return `
+      ${botScheduleHTML()}
       ${rows || ''}
       <div class="sched-form">
         <div class="f-title">➕ Добавить пару</div>
@@ -3141,6 +3213,171 @@ gCv.addEventListener('click', () => {
 })();
 </script>
 
+<script>
+/* ===== Расписание от бота @rasp_chpoubot ===== */
+let BOT_SCHEDULE = null;
+const BOT_SOURCES = [
+  'https://raw.githubusercontent.com/chpoutumkeup/chpoutumkeup/main/schedule.json',
+  'https://chpoutumkeup.github.io/chpoutumkeup/schedule.json'
+];
+const BOT_DAY_NUM = { 'Пн': 1, 'Вт': 2, 'Ср': 3, 'Чт': 4, 'Пт': 5, 'Сб': 6, 'Вс': 0 };
+
+async function loadBotSchedule(force) {
+  const bust = '?t=' + Date.now();
+  for (const url of BOT_SOURCES) {
+    try {
+      const r = await fetch(url + bust, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (data && data.days && Object.keys(data.days).length) {
+        BOT_SCHEDULE = data;
+        break;
+      }
+    } catch (e) { /* пробуем следующий источник */ }
+  }
+  if (currentTool === 'schedule') renderToolBody('schedule');
+}
+
+function botScheduleHTML() {
+  const has = BOT_SCHEDULE && BOT_SCHEDULE.days && Object.keys(BOT_SCHEDULE.days).length;
+  if (!has) {
+    return `<div class="bot-sched">
+      <div class="bs-head"><span>🤖 Расписание от бота</span></div>
+      <div style="color:var(--soft);padding:2px 6px 10px;font-size:13px">Пока пусто. Админ отправляет расписание боту @rasp_chpoubot — и оно появится здесь у всех.</div>
+    </div>`;
+  }
+  const order = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const today = new Date().getDay();
+  let rows = '';
+  for (const d of order) {
+    const txt = BOT_SCHEDULE.days[d];
+    if (!txt) continue;
+    const isToday = BOT_DAY_NUM[d] === today;
+    rows += `<div class="sched-row ${isToday ? 'today-row' : ''}"><span class="sched-day-tag">${d}</span><span>${esc(String(txt))}</span></div>`;
+  }
+  const upd = BOT_SCHEDULE.updated
+    ? `<div style="color:var(--soft);font-size:12px;padding:2px 6px 6px">Обновлено: ${esc(String(BOT_SCHEDULE.updated))}</div>`
+    : '';
+  return `<div class="bot-sched">
+    <div class="bs-head"><span>🤖 Расписание от бота</span></div>
+    ${rows}
+    ${upd}
+    <button class="btn-main" style="margin:4px 6px 8px;padding:8px 12px;font-size:13px" onclick="loadBotSchedule(true)">🔄 Обновить</button>
+  </div>`;
+}
+loadBotSchedule();
+
+/* ===== Аккаунты: Supabase ===== */
+const SB_URL = 'https://egegfzbejocmcrvtuznh.supabase.co';
+const SB_KEY = 'sb_publishable_iCLj_P2GWVAkC8EjMegQVg_lB0q2KLN';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+function openAuth() {
+  document.getElementById('authOverlay').classList.add('open');
+  document.getElementById('authErr').textContent = '';
+}
+function closeAuth() { document.getElementById('authOverlay').classList.remove('open'); }
+
+function authMsg(t) { document.getElementById('authErr').textContent = t; }
+
+/* Показать состояние входа на кнопке в полосе инструментов */
+async function refreshAuthBtn() {
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data && data.session && data.session.user;
+    if (user) {
+      document.getElementById('authIcon').textContent = '🔓';
+      document.getElementById('authLbl').textContent = (user.email || 'аккаунт').split('@')[0];
+      document.getElementById('logoutBtn').hidden = false;
+    }
+  } catch (e) { /* сеть недоступна — просто показываем «Вход» */ }
+}
+refreshAuthBtn();
+
+/* После успешного входа/регистрации: запоминаем аккаунт и перезагружаем
+   страницу, чтобы блок привязки данных подхватил персональные ключи */
+function afterAuth(user) {
+  try { localStorage.setItem('tkeup_active_user', user.id); } catch (e) {}
+  closeAuth();
+  location.reload();
+}
+
+async function doRegister() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass  = document.getElementById('authPass').value;
+  if (!email || pass.length < 6) return authMsg('Заполните почту и пароль (от 6 символов)');
+  authMsg('Подождите…');
+  try {
+    const { data, error } = await sb.auth.signUp({ email: email, password: pass });
+    if (error) return authMsg('⚠️ ' + error.message);
+    if (data.session && data.user) return afterAuth(data.user);
+    authMsg('✉️ Готово! Подтвердите почту по письму, затем нажмите «Войти».');
+  } catch (e) {
+    authMsg('⚠️ Нет связи с Supabase: ' + e.message);
+  }
+}
+
+async function doLogin() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass  = document.getElementById('authPass').value;
+  if (!email || !pass) return authMsg('Заполните почту и пароль');
+  authMsg('Подождите…');
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email: email, password: pass });
+    if (error) return authMsg('⚠️ ' + error.message);
+    afterAuth(data.user);
+  } catch (e) {
+    authMsg('⚠️ Нет связи с Supabase: ' + e.message);
+  }
+}
+
+async function doLogout() {
+  try { await sb.auth.signOut(); } catch (e) {}
+  try { localStorage.removeItem('tkeup_active_user'); } catch (e) {}
+  location.reload();
+}
+
+/* Восстановление сессии при открытии сайта (почта уже подтверждена и т.п.) */
+(async function restoreSession() {
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data && data.session && data.session.user;
+    if (user && localStorage.getItem('tkeup_active_user') !== user.id) {
+      localStorage.setItem('tkeup_active_user', user.id);
+      location.reload();
+    }
+  } catch (e) {}
+})();
+
+/* ===== Поддержка Supabase активным + плашка «база спит» ===== */
+function sbBanner(show) {
+  let b = document.getElementById('sbBanner');
+  if (show && !b) {
+    b = document.createElement('div');
+    b.id = 'sbBanner';
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;' +
+      'background:#2f2f3a;color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;' +
+      'box-shadow:0 4px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    b.innerHTML = '💤 База данных спит — бесплатный тариф Supabase засыпает без активности. ' +
+      'Откройте <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" ' +
+      'style="color:#7dd3fc;text-decoration:underline">панель Supabase</a> и нажмите Restore — ' +
+      'через минуту всё оживёт. Эта плашка исчезнет сама.';
+    document.body.appendChild(b);
+  }
+  if (b) b.style.display = show ? 'flex' : 'none';
+}
+
+async function sbPing() {
+  try {
+    const r = await fetch(SB_URL + '/auth/v1/health', { headers: { apikey: SB_KEY } });
+    sbBanner(!r.ok);
+  } catch (e) {
+    sbBanner(true);
+  }
+}
+sbPing();
+setInterval(sbPing, 4 * 60 * 1000);
+</script>
+
 </body>
 </html>
-
