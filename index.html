@@ -3375,17 +3375,6 @@ function refreshGreetGroup() {
   const g = getMyGroup();
   if (greet) { greet.style.display = g ? 'block' : 'none'; greet.textContent = '🎓 Ваша группа: ' + g; }
 }
-/* Группа из ссылки: сайт?group=БН 25-08 — бот ведёт пользователей сразу на их расписание */
-(function () {
-  try {
-    const p = new URLSearchParams(location.search);
-    let g = (p.get('group') || '').trim();
-    if (!g) return;
-    g = g.replace(/\s+/g, ' ').toUpperCase();
-    const found = ALL_GROUPS.find(x => x.toUpperCase() === g);
-    if (found && found !== getMyGroup()) { setMyGroup(found); refreshGreetGroup(); }
-  } catch (e) {}
-})();
 
 /* ===== Выдвижной список групп с поиском ===== */
 function grqFilter() {
@@ -3524,6 +3513,20 @@ const selector = `
   </div>`;
 }
 loadBotSchedule();
+
+/* Подстановка группы из ссылки бота: сайт/?group=ПД 26-06 */
+(function () {
+  try {
+    const gp = new URLSearchParams(location.search).get('group');
+    if (gp) {
+      const match = ALL_GROUPS.find(g => g.toUpperCase() === decodeURIComponent(gp).trim().toUpperCase());
+      if (match && match !== getMyGroup()) {
+        setMyGroup(match);
+        refreshGreetGroup();
+      }
+    }
+  } catch (e) { /* старый браузер без URLSearchParams — просто без подстановки */ }
+})();
 
 /* ===== Аккаунты: Supabase ===== */
 const SB_URL = 'https://egegfzbejocmcrvtuznh.supabase.co';
