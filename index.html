@@ -205,6 +205,26 @@
 
   .filter-select { width: auto; min-width: 220px; padding: 9px 14px; font-size: 14px; }
 
+  /* Выдвижной список групп */
+  .grp-dd { position: relative; }
+  .grp-dd-box { position: relative; }
+  .grp-dd-box input { width: 100%; padding: 10px 40px 10px 14px; font-size: 13.5px; cursor: pointer; }
+  .grp-dd-arrow {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 15px; color: var(--soft); cursor: pointer; pointer-events: auto;
+    user-select: none;
+  }
+  .grp-dd-list {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--inputbg); border: 1.5px solid var(--inputborder);
+    border-radius: 12px; box-shadow: 0 12px 28px rgba(0,0,0,.22);
+    max-height: 250px; overflow-y: auto; z-index: 70; padding: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .grp-dd-item { padding: 9px 12px; font-size: 13.5px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+  .grp-dd-item:hover { background: rgba(var(--rgb), .12); }
+  .grp-dd-item.sel { background: rgba(var(--rgb), .18); font-weight: 800; }
+
   .dir-btn {
     padding: 10px 20px;
     background: linear-gradient(120deg, var(--accent2), #ffdf8e);
@@ -1666,14 +1686,8 @@
     </div>
     <button class="btn-main" onclick="wlRegister()">✨ Зарегистрироваться</button>
     <button class="btn-main" style="margin-top:10px;opacity:.85" onclick="wlLogin()">→ Войти</button>
-    <div class="f-row" style="margin-top:14px">
-      <label class="add-label">Ваша группа</label>
-      <select id="wlGroup" class="filter-select" style="width:100%"></select>
-    </div>
-    <button class="btn-main" onclick="wlSaveGroup()">✔ Сохранить группу</button>
-    <button class="btn-main" style="margin-top:10px;background:var(--inputbg);color:var(--ink);box-shadow:none" onclick="wlSkip()">Продолжить без входа</button>
+    <button class="btn-main" style="margin-top:14px;background:var(--inputbg);color:var(--ink);box-shadow:none" onclick="wlSkip()">Продолжить без входа</button>
     <div class="err" id="wlErr"></div>
-    <div style="font-size:11.5px;color:var(--soft);text-align:center;margin-top:6px">Группа подставится в расписание и бот автоматически</div>
   </div>
 </div>
 
@@ -3362,6 +3376,60 @@ function refreshGreetGroup() {
   if (greet) { greet.style.display = g ? 'block' : 'none'; greet.textContent = '🎓 Ваша группа: ' + g; }
 }
 
+/* ===== Выдвижной список групп с поиском ===== */
+function grqFilter() {
+  const inp = document.getElementById('grqInput');
+  const list = document.getElementById('grqList');
+  if (!inp || !list) return;
+  const q = (inp.value || '').trim().toLowerCase();
+  const items = ALL_GROUPS.filter(g => !q || g.toLowerCase().includes(q));
+  list.innerHTML = items.length
+    ? items.map(g => '<div class="grp-dd-item' + (g === getMyGroup() ? ' sel' : '') + '" data-g="' + esc(g) + '">' + esc(g) + '</div>').join('')
+    : '<div class="grp-dd-item" style="color:var(--soft);cursor:default">Ничего не найдено</div>';
+}
+function grqOpen() {
+  grqFilter();
+  const list = document.getElementById('grqList');
+  if (list) list.style.display = 'block';
+}
+function grqToggle(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  const list = document.getElementById('grqList');
+  if (!list) return;
+  if (list.style.display === 'block') { list.style.display = 'none'; } else { grqOpen(); }
+}
+function grqBlur() {
+  /* даём клику по пункту списка сработать до того, как список скроется */
+  setTimeout(function () {
+    const list = document.getElementById('grqList');
+    if (list) list.style.display = 'none';
+  }, 180);
+}
+function grqPick(g) {
+  if (!g) return;
+  const inp = document.getElementById('grqInput');
+  const list = document.getElementById('grqList');
+  if (list) list.style.display = 'none';
+  if (inp) inp.value = g;
+  setMyGroup(g);
+  refreshGreetGroup();
+  renderToolBody('schedule');
+}
+/* Клик по пункту списка */
+document.addEventListener('click', function (e) {
+  if (e.target.classList && e.target.classList.contains('grp-dd-item')) {
+    grqPick(e.target.getAttribute('data-g'));
+  }
+});
+/* Клик мимо списка — закрываем */
+document.addEventListener('click', function (e) {
+  const box = e.target.closest ? e.target.closest('.grp-dd') : null;
+  if (!box) {
+    const list = document.getElementById('grqList');
+    if (list) list.style.display = 'none';
+  }
+});
+
 const BOT_SOURCES = [
   'https://rasp-chpoubot.onrender.com/schedule.json',
   'https://raw.githubusercontent.com/chpoutumkeup/chpoutumkeup/main/schedule.json',
@@ -3393,16 +3461,22 @@ function botScheduleHTML() {
 
   const head = (sub) => `<div class="bs-head"><span>🤖 Расписание от бота${sub || ''}</span></div>`;
 
-  if (!hasGroups && !hasDays) {
-    return `<div class="bot-sched">${head()}<div style="color:var(--soft);padding:2px 6px 10px;font-size:13px">Пока пусто. Как только бот заберёт замена из VK — пары появятся здесь автоматически.</div></div>`;
-  }
+  // Селектор своей группы — показываем всегда, даже пока бот не отдал данные
+const selector = `
+  <div class="grp-dd" style="margin:0 6px 10px">
+    <div class="grp-dd-box">
+      <input type="text" id="grqInput" autocomplete="off" spellcheck="false"
+        placeholder="— выберите группу —"
+        ${myGroup ? 'value="' + esc(myGroup) + '"' : ''}
+        oninput="grqFilter()" onfocus="grqOpen()" onclick="grqOpen()" onblur="grqBlur()">
+      <span class="grp-dd-arrow" onmousedown="grqToggle(event)">▾</span>
+    </div>
+    <div id="grqList" class="grp-dd-list" style="display:none"></div>
+  </div>`;
 
-  // Селектор своей группы
-  const selector = `<select class="filter-select" style="width:100%;margin:0 6px 8px;padding:10px;font-size:13.5px"
-    onchange="setMyGroup(this.value);refreshGreetGroup();renderToolBody('schedule')">
-    <option value="">— выберите группу —</option>
-    ${ALL_GROUPS.map(g => '<option value="' + esc(g) + '"' + (g === myGroup ? ' selected' : '') + '>' + esc(g) + '</option>').join('')}
-  </select>`;
+  if (!hasGroups && !hasDays) {
+    return `<div class="bot-sched">${head()}${selector}<div style="color:var(--soft);padding:2px 6px 10px;font-size:13px">Пока пусто. Как только бот заберёт замена из VK — пары появятся здесь автоматически.</div></div>`;
+  }
 
   let body = '';
 
@@ -3884,9 +3958,6 @@ bbUpdate();
 <script>
 /* ===== Шторка при входе на сайт ===== */
 function showWelcome() {
-  document.getElementById('wlGroup').innerHTML =
-    '<option value="">— выберите группу —</option>' +
-    ALL_GROUPS.map(g => '<option value="' + g + '">' + g + '</option>').join('');
   document.getElementById('welcomeOverlay').classList.add('open');
 }
 function wlErr(t) { document.getElementById('wlErr').textContent = t; }
@@ -3916,24 +3987,27 @@ async function wlLogin() {
     location.reload();
   } catch (e) { wlErr('⚠️ Нет связи: ' + e.message); }
 }
-function wlSaveGroup() {
-  const g = document.getElementById('wlGroup').value;
-  if (!g) return wlErr('Выберите группу из списка');
-  setMyGroup(g);
-  closeWelcome();
-  location.reload();
-}
 function wlSkip() { closeWelcome(); }
 function closeWelcome() {
   document.getElementById('welcomeOverlay').classList.remove('open');
   document.body.classList.remove('locked');
 }
-/* Показываем шторку, пока группа не выбрана */
-if (!getMyGroup()) {
+/* Показываем шторку входа — пока гость не вошёл в аккаунт.
+   Группа выбирается в разделе «Расписание». */
+(function () {
+  if (getMyGroup()) { refreshGreetGroup(); return; }
+  let acc = '';
+  try { acc = localStorage.getItem('tkeup_active_user') || ''; } catch (e) {}
   document.body.classList.add('locked');
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showWelcome);
-  else showWelcome();
-}
+  const onReady = document.readyState === 'loading'
+    ? (fn) => document.addEventListener('DOMContentLoaded', fn)
+    : (fn) => fn();
+  if (!acc) {
+    onReady(showWelcome);
+  } else {
+    document.body.classList.remove('locked');
+  }
+})();
 refreshGreetGroup();
 </script>
 </body>
