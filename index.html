@@ -1623,6 +1623,33 @@
   </div>
 </div>
 
+<!-- ===== Вход или выбор группы (шторка при входе на сайт) ===== -->
+<div class="add-overlay" id="welcomeOverlay">
+  <div class="add-modal">
+    <div class="add-head">
+      <h3>🎒 Добро пожаловать в Дневник</h3>
+    </div>
+    <div class="f-row">
+      <label class="add-label">Почта</label>
+      <input type="email" id="wlEmail" maxlength="120" placeholder="you@mail.ru" autocomplete="email">
+    </div>
+    <div class="f-row">
+      <label class="add-label">Пароль</label>
+      <input type="password" id="wlPass" maxlength="60" placeholder="минимум 6 символов" autocomplete="current-password">
+    </div>
+    <button class="btn-main" onclick="wlRegister()">✨ Зарегистрироваться</button>
+    <button class="btn-main" style="margin-top:10px;opacity:.85" onclick="wlLogin()">→ Войти</button>
+    <div class="f-row" style="margin-top:14px">
+      <label class="add-label">Ваша группа</label>
+      <select id="wlGroup" class="filter-select" style="width:100%"></select>
+    </div>
+    <button class="btn-main" onclick="wlSaveGroup()">✔ Сохранить группу</button>
+    <button class="btn-main" style="margin-top:10px;background:var(--inputbg);color:var(--ink);box-shadow:none" onclick="wlSkip()">Продолжить без входа</button>
+    <div class="err" id="wlErr"></div>
+    <div style="font-size:11.5px;color:var(--soft);text-align:center;margin-top:6px">Группа подставится в расписание и бот автоматически</div>
+  </div>
+</div>
+
 <!-- ===== Вход и регистрация ===== -->
 <div class="add-overlay" id="authOverlay" onclick="if (event.target === this) closeAuth()">
   <div class="add-modal">
@@ -1665,7 +1692,7 @@
     var ACC = null;
     try { ACC = localStorage.getItem('tkeup_active_user'); } catch (e) {}
     if (!ACC) return;
-    var PER_USER = { diary_grades: 1, diary_schedule: 1, diary_settings: 1 };
+    var PER_USER = { diary_grades: 1, diary_schedule: 1, diary_settings: 1, diary_my_group: 1 };
     var oGet = localStorage.getItem.bind(localStorage);
     var oSet = localStorage.setItem.bind(localStorage);
     var oDel = localStorage.removeItem.bind(localStorage);
@@ -2548,6 +2575,13 @@
     }
 
     return `
+      <div class="bot-sched">
+        <div class="bs-head"><span>🎓 Моя группа</span></div>
+        <select class="filter-select" style="width:calc(100% - 12px);margin:4px 6px 8px" onchange="if(this.value){setMyGroup(this.value);renderToolBody('schedule');refreshGreetGroup();}">
+          <option value="">— выберите группу —</option>
+          ${ALL_GROUPS.map(g => `<option value="${g}"${g === getMyGroup() ? ' selected' : ''}>${g}</option>`).join('')}
+        </select>
+      </div>
       ${botScheduleHTML()}
       ${rows || ''}
       <div class="sched-form">
@@ -3326,6 +3360,31 @@ async function loadBotSchedule(force) {
 }
 
 function botScheduleHTML() {
+  const myG = getMyGroup();
+  const groups = BOT_SCHEDULE && BOT_SCHEDULE.groups ? BOT_SCHEDULE.groups : null;
+
+  /* Новый формат: расписание разбито по группам */
+  if (groups && Object.keys(groups).length) {
+    if (!myG) {
+      return `<div class="bot-sched">
+        <div class="bs-head"><span>🤖 Расписание от бота</span></div>
+        <div style="color:var(--soft);padding:2px 6px 10px;font-size:13px">Выберите свою группу выше — и здесь появится расписание именно для неё.</div>
+      </div>`;
+    }
+    const txt = groups[myG];
+    if (!txt) {
+      return `<div class="bot-sched">
+        <div class="bs-head"><span>🤖 Расписание от бота — ${esc(myG)}</span></div>
+        <div style="color:var(--soft);padding:2px 6px 10px;font-size:13px">Для группы ${esc(myG)} пар пока нет.</div>
+      </div>`;
+    }
+    return `<div class="bot-sched">
+      <div class="bs-head"><span>🤖 Расписание от бота — ${esc(myG)}</span></div>
+      <div class="sched-row"><span>${esc(String(txt)).replace(/\n/g, '<br>')}</span></div>
+    </div>`;
+  }
+
+  /* Старый формат: общий текст по дням недели */
   const has = BOT_SCHEDULE && BOT_SCHEDULE.days && Object.keys(BOT_SCHEDULE.days).length;
   if (!has) {
     return `<div class="bot-sched">
@@ -3793,6 +3852,101 @@ function bbDraw() {
   }
 }
 bbUpdate();
+</script>
+
+
+<script>
+/* ===== СПИСОК ГРУПП ТюмКЭУП (единый со списком колледжа) ===== */
+const ALL_GROUPS = [
+'БН 26-08','БН 25-25','БН 25-08','БН 24-08',
+'БУХ 26-25','БУХ 26-02','БУХ 25-02','БУХ 24-02',
+'ЗУ 26-09','ЗУ 25-27','ЗУ 24-09',
+'ИБ 26-29','ИБ 26-17','ИБ 26-13','ИБ 25-29','ИБ 25-14',
+'ИВМ 25-28','ИВМ 24-28','ИВМ 24-14','ИВМ 23-12',
+'ИП 25-13','ИП 24-13',
+'НАЛ 24-21','НАЛ 23-10',
+'ОПД 26-01','ОПД 25-01','ОПД 24-01',
+'ОТС 26-18',
+'ПД 26-23','ПД 26-07','ПД 26-06','ПД 25-23','ПД 25-15','ПД 24-07',
+'ПКД 26-05','ПКД 25-05',
+'РПО 26-28','РПО 26-15',
+'СР 26-14',
+'СТР 26-04','СТР 25-04',
+'ТГ 26-24','ТГ 26-03','ТГ 25-03','ТГ 24-03',
+'ТД 26-21','ТД 26-10','ТД 25-21','ТД 25-10','ТД 24-10',
+'ТХ 26-11',
+'ТЭС 26-16','ТЭС 26-12',
+'ФИН 26-26',
+'ЮР 26-22','ЮР 26-21','ЮР 26-20','ЮР 26-19','ЮР 25-22','ЮР 25-07','ЮР 25-06','ЮР 24-06'
+];
+
+/* ===== Моя группа (хранится в браузере, ключ персональный у аккаунта) ===== */
+function getMyGroup() { try { return localStorage.getItem('diary_my_group') || ''; } catch (e) { return ''; } }
+function setMyGroup(g) { try { localStorage.setItem('diary_my_group', g); } catch (e) {} }
+function refreshGreetGroup() {
+  const g = getMyGroup(); const greet = document.getElementById('greet');
+  if (!greet) return;
+  greet.style.display = g ? 'block' : 'none';
+  greet.textContent = g ? '🎓 Ваша группа: ' + g : '';
+}
+
+/* ===== Шторка при входе на сайт ===== */
+function showWelcome() {
+  const sel = document.getElementById('wlGroup');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">— выберите группу —</option>' +
+    ALL_GROUPS.map(g => '<option value="' + g + '">' + g + '</option>').join('');
+  try { sel.value = getMyGroup(); } catch (e) {}
+  document.getElementById('welcomeOverlay').classList.add('open');
+}
+function wlErr(t) { document.getElementById('wlErr').textContent = t; }
+async function wlRegister() {
+  const email = document.getElementById('wlEmail').value.trim();
+  const pass  = document.getElementById('wlPass').value;
+  if (!email || pass.length < 6) return wlErr('Заполните почту и пароль (от 6 символов)');
+  wlErr('Подождите…');
+  try {
+    const { data, error } = await sb.auth.signUp({ email, password: pass });
+    if (error) return wlErr('⚠️ ' + error.message);
+    if (data.user) { try { localStorage.setItem('tkeup_active_user', data.user.id); } catch (e) {} }
+    if (data.session) return wlLogin();
+    wlErr('✉️ Подтвердите почту по письму, затем нажмите «Войти».');
+  } catch (e) { wlErr('⚠️ Нет связи: ' + e.message); }
+}
+async function wlLogin() {
+  const email = document.getElementById('wlEmail').value.trim();
+  const pass  = document.getElementById('wlPass').value;
+  if (!email || !pass) return wlErr('Заполните почту и пароль');
+  wlErr('Подождите…');
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    if (error) return wlErr('⚠️ ' + error.message);
+    try { localStorage.setItem('tkeup_active_user', data.user.id); } catch (e) {}
+    closeWelcome();
+    location.reload();
+  } catch (e) { wlErr('⚠️ Нет связи: ' + e.message); }
+}
+function wlSaveGroup() {
+  const g = document.getElementById('wlGroup').value;
+  if (!g) return wlErr('Выберите группу из списка');
+  setMyGroup(g);
+  closeWelcome();
+  location.reload();
+}
+function wlSkip() { closeWelcome(); }
+function closeWelcome() {
+  document.getElementById('welcomeOverlay').classList.remove('open');
+  document.body.classList.remove('locked');
+}
+
+/* Показываем шторку один раз: пока группа не выбрана */
+if (!getMyGroup()) {
+  document.body.classList.add('locked');
+  showWelcome();
+}
+
+/* Группа сразу вшивается во все места: приветствие и расписание */
+refreshGreetGroup();
 </script>
 
 </body>
